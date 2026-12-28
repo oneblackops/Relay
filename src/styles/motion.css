@@ -1,0 +1,70 @@
+/* Motion explains a change: mail leaving, a turn passing, a screen opening. src/motion.ts has the parts CSS cannot do. */
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes settle { from { opacity: 0; transform: translateY(8px); } }
+
+.content { animation: fade-in 0.16s ease; }
+
+/* Charts draw once, the first time a screen opens. */
+.sheet:not([data-first]) :is(.lane, .tl-plot b, .chart .plot, .gauge .is-on) { animation: none; }
+.chart .plot { animation: lane-run 0.9s var(--ease-out) both; }
+.gauge .is-on { animation: tick-on 0.2s ease both; animation-delay: calc(var(--i) * 20ms); }
+@keyframes tick-on { from { stroke: var(--line); } }
+.bars .pair { animation-duration: 0.4s; animation-delay: calc(var(--i) * 30ms); }
+
+/* A new period reshapes the lines. */
+.chart.can-morph .plot path { transition: d 0.35s var(--ease-out); }
+.chart.can-morph .plot circle { transition: cx 0.18s var(--ease-out), cy 0.18s var(--ease-out); }
+
+/* Rows cross when the timeline is sorted again, so they must not show through. */
+.tl-row { background: var(--sheet); }
+
+/* You sent a reply: your turn finishes, then theirs starts. */
+.sheet .lane.is-passing { animation: none; }
+.lane.is-passing > span:nth-last-child(-n + 2) b { transform-origin: left; animation: pass 0.3s var(--ease-out) both; }
+.lane.is-passing > span:last-child b { animation-delay: 0.24s; }
+.lane.is-passing > span:nth-last-child(2) i { animation: fade-in 0.12s ease 0.2s both; }
+@keyframes pass { from { opacity: 0; transform: scaleX(0.05); } }
+
+/* The chosen segment slides. Clipping keeps its corners round at every width. */
+.segments { position: relative; }
+.segments button { position: relative; }
+.segments button[aria-pressed='true'] { border-color: transparent; background: none; }
+.segments .pill, .segments .pill::before, .segments .pill::after { position: absolute; inset: 0; pointer-events: none; }
+.segments .pill::before, .segments .pill::after { content: ''; transition: clip-path 0.22s var(--ease-out); }
+.segments .pill::before { background: var(--line); clip-path: inset(3px var(--r) 3px var(--l) round 7px); }
+.segments .pill::after { background: var(--sheet); clip-path: inset(4px calc(var(--r) + 1px) 4px calc(var(--l) + 1px) round 6px); }
+
+.toast { transition: opacity 0.18s var(--ease-out), transform 0.18s var(--ease-out); }
+.toast.is-leaving { opacity: 0; transform: translateY(12px); pointer-events: none; }
+
+/* Every reply is out. This is rare, so it gets a longer moment. */
+.all-done > * { animation: settle 0.4s var(--ease-out) both; }
+.all-done > .envelope { animation: arrive 0.6s var(--ease-out) both; }
+.all-done > h1 { animation-delay: 0.18s; }
+.all-done > p { animation-delay: 0.24s; }
+.all-done > .row { animation-delay: 0.3s; }
+@keyframes arrive { from { opacity: 0; transform: translateY(20px) scale(0.95); } }
+
+@media (max-width: 860px) {
+  .scrim { display: block; position: fixed; z-index: 45; inset: 0; width: 100%; background: rgb(0 0 0 / 0.4); opacity: 0; visibility: hidden; transition: opacity 0.28s var(--ease-out), visibility 0.28s; }
+  .scrim.is-open { opacity: 1; visibility: visible; }
+}
+
+/* Touch screens report a hover after a tap, so arrows only move for a real pointer. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .ov-ai li button:hover > .icon, .news-digest button:hover > .icon { transform: none; }
+}
+
+/* Shortcuts are used too often to wait for. */
+:root[data-input='keyboard'] :is(.content, .pop, .lane.is-passing b, .lane.is-passing i) { animation: none; }
+:root[data-input='keyboard'] .segments .pill::before, :root[data-input='keyboard'] .segments .pill::after { transition: none; }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+
+/* base.css stops everything that moves. Plain fades still help, so these stay. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-input='keyboard']) .content, .toast, .all-done > * { animation: fade-in 0.16s ease !important; }
+  .toast { transition: opacity 0.18s ease !important; }
+  .toast.is-leaving { transform: none; }
+}

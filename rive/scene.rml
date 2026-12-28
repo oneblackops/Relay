@@ -1,0 +1,215 @@
+<Rive version="1" kind="fragment">
+    <!-- 204 high, where the pocket ends, so letters waiting inside never show below it. The Relay mark. Shapes and colours are the Figma vectors. Letters rise out of the envelope once, then fan out a little on hover. -->
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:40" viewModelInstanceId="0:41" width="216" height="204" name="Envelope" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <Shape x="108" y="153.5" name="Front fold" id="0:20">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-96" y="46.5" inRotation="1.10721" inDistance="2.98171"/>
+                <CubicDetachedVertex x="-12" y="-44.5" outRotation="-0.785398" outDistance="11.3137"/>
+                <CubicDetachedVertex x="12" y="-44.5" inRotation="-2.35619" inDistance="11.3137"/>
+                <CubicDetachedVertex x="96" y="46.5" outRotation="2.03429" outDistance="2.98158"/>
+                <CubicDetachedVertex x="88" y="50.5" inRotation="0" inDistance="4"/>
+                <CubicDetachedVertex x="-88" y="50.5" outRotation="3.14159" outDistance="4"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF151515" name="Color"><DataBindContext sourcePathIds="0:40-0:43" propertyKey="37"/></SolidColor>
+            </Fill>
+        </Shape>
+        <Shape x="108" y="139.905" name="Pocket" id="0:21">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-106" y="-51.9048" outRotation="-1.5708" outDistance="10.6667"/>
+                <CubicDetachedVertex x="-92" y="-62.9048" inRotation="-2.79857" inDistance="9.9107"/>
+                <StraightVertex x="0" y="-3.90477"/>
+                <CubicDetachedVertex x="92" y="-62.9048" outRotation="-0.343032" outDistance="9.91038"/>
+                <CubicDetachedVertex x="106" y="-51.9048" inRotation="-1.5708" inDistance="10.6667"/>
+                <CubicDetachedVertex x="106" y="50.0952" outRotation="1.5708" outDistance="9.33299"/>
+                <CubicDetachedVertex x="92" y="64.0952" inRotation="0" inDistance="9.33299"/>
+                <CubicDetachedVertex x="-92" y="64.0952" outRotation="3.14159" outDistance="9.33333"/>
+                <CubicDetachedVertex x="-106" y="50.0952" inRotation="1.5708" inDistance="9.33299"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF262626" name="Color"><DataBindContext sourcePathIds="0:40-0:42" propertyKey="37"/></SolidColor>
+            </Fill>
+        </Shape>
+
+        <Node name="Middle letter" id="0:22">
+            <Shape x="115" y="55" name="Lines">
+                <PointsPath name="Line 1"><StraightVertex x="-41" y="-21"/><StraightVertex x="41" y="-21"/></PointsPath>
+                <PointsPath name="Line 2"><StraightVertex x="-41" y="0"/><StraightVertex x="9" y="0"/></PointsPath>
+                <PointsPath name="Line 3"><StraightVertex x="-41" y="21"/><StraightVertex x="30" y="21"/></PointsPath>
+                <Stroke thickness="6" cap="round" name="Stroke"><SolidColor colorValue="FF111111" name="Color"/></Stroke>
+            </Shape>
+            <Shape x="114" y="80" name="Paper">
+                <Rectangle width="108" height="140" cornerRadiusTL="9" name="Path"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFBE5C3" name="Color"/></Fill>
+            </Shape>
+        </Node>
+
+        <!-- Each side letter turns about the foot of the letter, so the group sits there and its artwork is moved back. -->
+        <Node x="160" y="130" name="Right letter" id="0:23">
+            <Node x="-160" y="-130" name="Artwork">
+                <Shape x="182" y="56" name="Line">
+                    <PointsPath name="Path"><StraightVertex x="-14" y="-6"/><StraightVertex x="14" y="6"/></PointsPath>
+                    <Stroke thickness="6" cap="round" name="Stroke"><SolidColor colorValue="FF111111" name="Color"/></Stroke>
+                </Shape>
+                <Shape x="172.45" y="78" name="Paper">
+                    <PointsPath isClosed="true" name="Path">
+                        <StraightVertex x="-7.45003" y="-52"/>
+                        <CubicDetachedVertex x="37.55" y="-32" outRotation="0.51912" outDistance="5.37515"/>
+                        <CubicDetachedVertex x="41.55" y="-21" inRotation="-1.16591" inDistance="5.07721"/>
+                        <StraightVertex x="13.55" y="52"/>
+                        <StraightVertex x="-42.45" y="42"/>
+                    </PointsPath>
+                    <Fill name="Fill"><SolidColor colorValue="FFF9DDBD" name="Color"/></Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="60" y="130" name="Left letter" id="0:24">
+            <Node x="-60" y="-130" name="Artwork">
+                <Shape x="41" y="69" name="Lines">
+                    <PointsPath name="Line 1"><StraightVertex x="-21" y="-3"/><StraightVertex x="17" y="-15"/></PointsPath>
+                    <PointsPath name="Line 2"><StraightVertex x="-17" y="15"/><StraightVertex x="21" y="4"/></PointsPath>
+                    <Stroke thickness="6" cap="round" name="Stroke"><SolidColor colorValue="FF111111" name="Color"/></Stroke>
+                </Shape>
+                <Shape x="46.9375" y="80.5" name="Paper">
+                    <PointsPath isClosed="true" name="Path">
+                        <CubicDetachedVertex x="-38.9375" y="-34.5" inRotation="2.8633" inDistance="4.8534"/>
+                        <StraightVertex x="15.0625" y="-49.5"/>
+                        <StraightVertex x="45.0625" y="49.5"/>
+                        <StraightVertex x="-18.9375" y="49.5"/>
+                        <CubicDetachedVertex x="-44.9375" y="-24.5" outRotation="-1.69515" outDistance="5.37481"/>
+                    </PointsPath>
+                    <Fill name="Fill"><SolidColor colorValue="FFF9D8B4" name="Color"/></Fill>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- The flap, carried down behind the pocket so no gap shows before the letters arrive. -->
+        <Shape x="108" y="120" name="Inside" id="0:25">
+            <Rectangle width="200" height="70" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF1B1B1B" name="Color"><DataBindContext sourcePathIds="0:40-0:44" propertyKey="37"/></SolidColor>
+            </Fill>
+        </Shape>
+        <Shape x="108" y="43.5" name="Flap" id="0:26">
+            <PointsPath isClosed="true" name="Path">
+                <StraightVertex x="-104" y="42.5"/>
+                <CubicDetachedVertex x="-10" y="-38.5" outRotation="-0.674717" outDistance="8.53776"/>
+                <CubicDetachedVertex x="10" y="-38.5" inRotation="-2.46688" inDistance="8.53776"/>
+                <StraightVertex x="104" y="42.5"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF1B1B1B" name="Color"><DataBindContext sourcePathIds="0:40-0:44" propertyKey="37"/></SolidColor>
+            </Fill>
+        </Shape>
+
+        <StateMachine name="Envelope" id="0:7">
+            <StateMachineListenerSingle targetId="0:21" listenerTypeValue="enter" name="Pointer in">
+                <ListenerViewModelChange><BindablePropertyBoolean propertyValue="true"><DataBindContext sourcePathIds="0:40-0:45" propertyKey="634" direction="true"/></BindablePropertyBoolean></ListenerViewModelChange>
+            </StateMachineListenerSingle>
+            <StateMachineListenerSingle targetId="0:21" listenerTypeValue="exit" name="Pointer out">
+                <ListenerViewModelChange><BindablePropertyBoolean propertyValue="false"><DataBindContext sourcePathIds="0:40-0:45" propertyKey="634" direction="true"/></BindablePropertyBoolean></ListenerViewModelChange>
+            </StateMachineListenerSingle>
+            <StateMachineLayer name="Letters" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:30" id="0:12">
+                    <StateTransition stateToId="0:13" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+                <AnimationState x="420" y="0" animationId="0:31" id="0:13">
+                    <StateTransition stateToId="0:14" duration="220" interpolationType="cubic" enableEarlyExit="true">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:40-0:45" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="420" y="140" animationId="0:32" id="0:14">
+                    <StateTransition stateToId="0:13" duration="280" interpolationType="cubic" enableEarlyExit="true">
+                        <CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/>
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="0:40-0:45" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation duration="72" fps="60" name="Arrive" id="0:30">
+            <KeyedObject objectId="0:22">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="130" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="130" frame="8" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="1.3" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="48" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:24">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="230" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="230" frame="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="1.2" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="130" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.5" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0.5" frame="18" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="1.2" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:23">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="230" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="230" frame="26" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="1.2" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="130" frame="68" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.5" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-0.5" frame="26" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="1.2" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="68" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="1" fps="60" name="Rest" id="0:31">
+            <KeyedObject objectId="0:22"><KeyedProperty propertyKey="14"><KeyFrameDouble value="0" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:24">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="130" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:23">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="130" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="1" fps="60" name="Fan" id="0:32">
+            <KeyedObject objectId="0:22"><KeyedProperty propertyKey="14"><KeyFrameDouble value="-7" frame="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:24">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="127" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="-0.06" frame="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:23">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="127" frame="0"/></KeyedProperty>
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0.06" frame="0"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:41" name="Envelope" id="0:40">
+        <ViewModelPropertyColor name="pocket" id="0:42"/>
+        <ViewModelPropertyColor name="fold" id="0:43"/>
+        <ViewModelPropertyColor name="flap" id="0:44"/>
+        <ViewModelPropertyBoolean name="hover" id="0:45"/>
+        <ViewModelInstance exports="true" name="Light" id="0:41">
+            <ViewModelInstanceColor propertyValue="FF262626" viewModelPropertyId="0:42"/>
+            <ViewModelInstanceColor propertyValue="FF151515" viewModelPropertyId="0:43"/>
+            <ViewModelInstanceColor propertyValue="FF1B1B1B" viewModelPropertyId="0:44"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:45"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

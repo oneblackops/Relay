@@ -1,0 +1,45 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--shell);
+  color: var(--ink);
+  font: 500 14px/20px 'Geist Variable', system-ui, sans-serif;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, textarea, select { font: inherit; letter-spacing: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.45; }
+textarea { resize: none; }
+input, textarea { background: none; border: 0; padding: 0; min-width: 0; outline: none; }
+::placeholder { color: var(--faint); opacity: 1; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Type styles: Relay/Title, Heading, Body strong, Small, Caption, Reading */
+.t-title { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.015em; }
+.t-heading { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.005em; }
+.t-strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.t-body { font-size: 14px; line-height: 20px; }
+.t-small { font-weight: 500; font-size: 13px; line-height: 18px; letter-spacing: -0.002em; }
+.t-caption { font-size: 12px; line-height: 16px; letter-spacing: 0; }
+.t-reading { font-size: 15px; line-height: 24px; font-weight: 400; letter-spacing: -0.003em; }
+.t-figure { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; }
+
+.c-ink { color: var(--ink); } .c-soft { color: var(--soft); } .c-faint { color: var(--faint); }
+.c-red { color: var(--red-text); } .c-amber { color: var(--amber-text); } .c-green { color: var(--green-text); }
+.c-blue { color: var(--blue); } .c-violet { color: var(--violet); }
+
+.row { display: flex; align-items: center; gap: 8px; }
+.stack { display: flex; flex-direction: column; }
+.grow { flex: 1 1 0; min-width: 0; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.push { margin-top: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}
