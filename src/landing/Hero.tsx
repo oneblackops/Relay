@@ -2,18 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { person } from '../data/people'
 import { Avatar, Mark, Tag } from '../components/ui'
 import { phone } from './content'
+import { calm, spring } from './spring'
 import screen from '../images/landing/screen.png'
 
 /** How far the page scrolls while the letter leaves the envelope. */
-const TRAVEL = 405
+const TRAVEL = 480
 
-/** Three moments of the same scene: at rest, sliding out, fully open. The page's scroll picks the time in between. */
+/** The closed and open envelope. Each part moves at one steady speed; the spring below softens the start, the end and every wheel step. */
 const scenes: Record<string, (drop: number) => Keyframe[]> = {
-  '.hero-copy': () => [{ opacity: 1 }, { opacity: 0.3 }, { opacity: 0 }],
-  '.letter-wide': () => [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }],
-  '.pocket': (drop) => [{ transform: 'none' }, { transform: `translateY(${drop * 0.34}px)` }, { transform: `translateY(${drop}px)` }],
-  '.flap': () => [{ opacity: 1 }, { opacity: 1 }, { opacity: 0 }],
-  '.notice-drift': () => [{ transform: 'none' }, { transform: 'translateY(40px)' }, { transform: 'translateY(80px)' }],
+  '.hero-copy': () => [{ opacity: 1 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }],
+  '.pocket': (drop) => [{ transform: 'none' }, { transform: `translateY(${drop}px)` }],
+  '.flap': () => [{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }],
+  '.notice-drift': () => [{ transform: 'none' }, { transform: 'translateY(80px)' }],
 }
 
 const links = [['Product', 'features'], ['How it works', 'how'], ['Pricing', 'pricing'], ['Questions', 'questions']] as const
@@ -52,14 +52,9 @@ export function Hero() {
 
   useEffect(() => {
     const el = panel.current!
-    const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let playing: Animation[] = []
-    let frame = 0
-    const place = () => {
-      frame = 0
-      const at = calm.matches ? 1 : Math.min(1, Math.max(0, scrollY / TRAVEL))
-      playing.forEach((a) => { a.currentTime = at * 1000 })
-    }
+    const open = spring((at) => playing.forEach((a) => { a.currentTime = at * 1000 }), { response: 0.35, rest: 0.0005 })
+    const scrolled = () => calm.matches ? 1 : Math.min(1, Math.max(0, scrollY / TRAVEL))
     const build = () => {
       playing.forEach((a) => a.cancel())
       const style = getComputedStyle(el)
@@ -71,15 +66,15 @@ export function Hero() {
       const round = style.getPropertyValue('--round').trim()
       playing.push(el.querySelector('.hero-panel')!.animate([{ clipPath: `inset(0 0 ${grow} 0 round ${round})` }, { clipPath: `inset(0 0 0 0 round ${round})` }], { duration: 1000, fill: 'both' }))
       playing.forEach((a) => a.pause())
-      place()
+      open.jump(scrolled())
     }
-    const onScroll = () => { frame ||= requestAnimationFrame(place) }
+    const onScroll = () => open.to(scrolled())
     build()
     addEventListener('scroll', onScroll, { passive: true })
     addEventListener('resize', build)
     calm.addEventListener('change', build)
     return () => {
-      cancelAnimationFrame(frame)
+      open.stop()
       removeEventListener('scroll', onScroll)
       removeEventListener('resize', build)
       calm.removeEventListener('change', build)

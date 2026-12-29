@@ -1,12 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { person } from '../data/people'
-import { Gauge } from '../components/charts'
-import { Avatar, Button, Icon, Lane, Mark, Tag, type IconName } from '../components/ui'
+import { Avatar, Icon, Mark, Tag } from '../components/ui'
+import { Features } from './Features'
 import { Hero, START } from './Hero'
-import { plans, providers, questions, quotes, steps, waits } from './content'
+import { plans, providers, questions, quotes, steps } from './content'
 import './landing.css'
-import covers from '../images/covers.png'
 import dots from '../images/landing/dots-1440.svg'
 import dotsTablet from '../images/landing/dots-768.svg'
 import dotsPhone from '../images/landing/dots-390.svg'
@@ -14,16 +13,6 @@ import dotsPhone from '../images/landing/dots-390.svg'
 const Head = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
   <div className="web-head"><h2 className="web-h2">{title}</h2><p className="web-lead">{children}</p></div>
 )
-
-/** A picture of the product. It looks like the app but does nothing, so keyboards and screen readers pass over it. */
-const Feature = ({ title, text, className, children }: { title: string; text: string; className: string; children: ReactNode }) => (
-  <article className={`feature ${className}`}>
-    <h3 className="web-h3">{title}</h3>
-    <p className="c-soft">{text}</p>
-    <div className="feature-art" aria-hidden inert><div>{children}</div></div>
-  </article>
-)
-const Tile = ({ icon, className }: { icon: IconName; className: string }) => <span className={`web-tile ${className}`}><Icon name={icon} /></span>
 
 function Pricing() {
   const [yearly, setYearly] = useState(false)
@@ -154,46 +143,7 @@ export function Landing() {
 
         <section id="features" className="web-section">
           <Head title="Less chasing, fewer apologies">Five things Relay does while you do the work.</Head>
-          <div className="features">
-            <Feature className="f-wait" title="Longest wait first" text="The person who has waited longest is always at the top.">
-              <div className="web-card">
-                {waits.map((w) => <div key={w.from} className="f-row"><div className="row"><Avatar id={w.from} size={28} /><span className="t-strong grow">{person(w.from).name}</span><Tag tone="red">{w.wait}</Tag></div><Lane data={w.lane} /></div>)}
-              </div>
-              <Tile icon="reply" className="is-reply" />
-            </Feature>
-            <Feature className="f-nudge" title="Nudges, already written" text="When someone goes quiet, the follow-up is ready to send.">
-              <s className="is-top">Just circling back</s><s className="is-bottom">Any update on this?</s>
-              <div className="web-card">
-                <div className="row"><Avatar id="sarah" /><div className="grow"><p className="t-strong">Sarah Wu</p><p className="t-small c-soft">Sent 6 days ago</p></div><Tag tone="red">2 days late</Tag></div>
-                <p>Hi Sarah, has finance come back on the budget? I can hold the slot until Wednesday.</p>
-                <div className="row"><Button kind="primary" icon="send">Send nudge</Button><Button>Edit</Button></div>
-              </div>
-            </Feature>
-            <Feature className="f-draft" title="Drafts that sound like you" text="Relay learns from emails you have sent. You always press send.">
-              <div className="web-card">
-                <div className="row t-small"><Icon name="sparkles" className="c-violet" /><span className="grow c-violet">In your voice</span><span className="c-soft">19 words</span></div>
-                <p>Hi Jane, the dates work for me. The Rive files will be with your web team in the same week.</p>
-                <div className="row"><Tag>Shorter</Tag><Tag>Warmer</Tag><Tag>More formal</Tag></div>
-              </div>
-              <Tile icon="sparkles" className="is-spark" /><Tile icon="check" className="is-check" />
-            </Feature>
-            <Feature className="f-news is-wide" title="102 newsletters, one page" text="Read the short version, then leave the ones you never open.">
-              <span className="photo is-blue"><img src={covers} alt="" loading="lazy" /></span><span className="photo is-pink"><img src={covers} alt="" loading="lazy" /></span>
-              <div className="web-card">
-                <p className="t-strong">This week in 4 minutes</p>
-                {['State machines in design systems', 'Variable fonts for motion', 'Portfolio hiring in 2027'].map((t) => <p key={t} className="row t-small c-soft"><span className="grow">{t}</span><Icon name="right" size={14} /></p>)}
-                <Button icon="user-minus">Unsubscribe from 3</Button>
-              </div>
-            </Feature>
-            <Feature className="f-score is-wide" title="See if it is working" text="One score for your inbox, and the habits behind it.">
-              <div className="web-card">
-                <Gauge score={67} />
-                <p className="row t-small"><span className="grow c-soft">Response time</span><span className="c-green">Strong</span></p>
-                <p className="row t-small"><span className="grow c-soft">Reply backlog</span><span className="c-amber">Needs work</span></p>
-              </div>
-              <div className="web-card is-reply-time"><p className="t-small c-soft">Average reply</p><p className="t-figure">4h 32m</p><Tag tone="green">16.8% faster</Tag></div>
-            </Feature>
-          </div>
+          <Features />
         </section>
 
         <section className="web-section">
