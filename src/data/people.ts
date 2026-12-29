@@ -23,6 +23,9 @@ export const people = {
   halima: { name: 'Halima Osei', email: 'halimaosei@company.com', initials: 'HO', portrait: [2, 2] },
   tolu: { name: 'Tolu Kazeem', email: 'tolukazeem@sendmail.com', initials: 'TK', portrait: [3, 2] },
   kemi: { name: 'Kemi Bello', email: 'kemibello@sendmail.com', initials: 'KB', portrait: [0, 3] },
+  lucia: { name: 'Lucía Romero', email: 'lucia@romero.studio', initials: 'LR', portrait: [2, 3] },
+  samuel: { name: 'Samuel Grant', email: 'samuel@grantarchitects.co', initials: 'SG', portrait: [1, 3] },
+  theo: { name: 'Theo Lind', email: 'theo@lind.dev', initials: 'TL', portrait: [3, 3] },
   studio: { name: 'Studio Nine', email: 'hello@studionine.com', initials: 'SN', tone: 'red' },
   figma: { name: 'Figma', email: 'team@figma.com', initials: 'FG' },
   northbank: { name: 'Northbank Studio', email: 'studio@northbank.com', initials: 'NB' },
@@ -41,4 +44,14 @@ export const people = {
 
 export type PersonId = keyof typeof people
 
-export const person = (id: PersonId): Person => people[id]
+/** Finds the contact with this address. An address that is not in your contacts is its own id. */
+export const byAddress = (email: string) =>
+  (Object.entries(people).find(([, p]) => p.email.toLowerCase() === email.toLowerCase())?.[0] ?? email) as PersonId
+
+export const person = (id: PersonId): Person => people[id] ?? { name: id, email: id, initials: id.slice(0, 2).toUpperCase() }
+
+/** What is wrong with an address, or nothing. */
+export function addressProblem(email: string) {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return
+  return /^[^\s@]+@[^\s@.]+\.?$/.test(email) ? 'ending' as const : 'shape' as const
+}

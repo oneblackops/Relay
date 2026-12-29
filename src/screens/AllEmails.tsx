@@ -5,6 +5,7 @@ import { moveTo } from '../data/boxes'
 import { person } from '../data/people'
 import { waiting } from '../data/waiting'
 import { BulkBar, flip, MailList, type Mail } from '../components/MailList'
+import { Empty } from '../components/Empty'
 import { Button, Check, Icon, Pick, Segments, type Tone } from '../components/ui'
 
 const labels = { Primary: 'blue', Clients: 'violet', Team: 'neutral', Automations: 'amber', Subscriptions: 'green' } as const satisfies Record<string, Tone>
@@ -32,18 +33,21 @@ const second: Row[] = waiting.filter((w) => !first.some((m) => m.subject === w.s
 const seed = [...first, ...second]
 
 const views = ['All', 'Unread', 'With files', 'From people'] as const
-const times = ['This week', 'Today', 'Before today'] as const
+const times = ['This week', 'Today', 'Before today', 'All time'] as const
 const labelOptions = ['Any label', ...Object.keys(labels)] as ('Any label' | Label)[]
+const labelWords: Record<Label, string> = { Primary: 'in Primary', Clients: 'from clients', Team: 'from your team', Automations: 'from automations', Subscriptions: 'from subscriptions' }
 const orders = ['Newest first', 'Oldest first'] as const
 const SIZE = 13
 
 export function AllEmails() {
-  const { toast } = useStore()
+  const { toast, preview } = useStore()
+  // The preview pretends that no client email is unread, until you change a filter.
+  const start0 = preview === 'empty'
   const [mails, setMails] = useKept('all-emails', seed)
   const [selected, setSelected] = useState<Set<string>>(new Set(['a3', 'a4']))
-  const [view, setView] = useState<(typeof views)[number]>('All')
+  const [view, setView] = useState<(typeof views)[number]>(start0 ? 'Unread' : 'All')
   const [time, setTime] = useState<(typeof times)[number]>('This week')
-  const [label, setLabel] = useState<(typeof labelOptions)[number]>('Any label')
+  const [label, setLabel] = useState<(typeof labelOptions)[number]>(start0 ? 'Clients' : 'Any label')
   const [order, setOrder] = useState<(typeof orders)[number]>('Newest first')
   const [page, setPage] = useState(0)
   const [labelling, setLabelling] = useState(false)
@@ -51,12 +55,16 @@ export function AllEmails() {
   // Any filter change starts again from the first page with nothing selected.
   const refilter = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0); setSelected(new Set()) }
 
-  const found = mails.filter((m) =>
-    (view === 'All' || (view === 'Unread' && m.unread) || (view === 'With files' && m.file) || (view === 'From people' && person(m.from).portrait))
+  const found = mails.filter((m) => !(start0 && view === 'Unread' && label === 'Clients')
+    && (view === 'All' || (view === 'Unread' && m.unread) || (view === 'With files' && m.file) || (view === 'From people' && person(m.from).portrait))
     && (label === 'Any label' || m.tag === label)
-    && (time === 'This week' || (time === 'Today') === m.time.includes(':')))
+    && (time === 'This week' || time === 'All time' || (time === 'Today') === m.time.includes(':')))
   if (order === 'Oldest first') found.reverse()
-  const filtered = view !== 'All' || label !== 'Any label' || time !== 'This week'
+  const narrow = Number(view !== 'All') + Number(label !== 'Any label')
+  const filtered = narrow > 0 || time !== 'This week'
+  const clear = () => { setView('All'); setTime('This week'); setLabel('Any label'); setPage(0) }
+  const none = `No ${view === 'Unread' ? 'unread emails' : 'emails'}${view === 'With files' ? ' with files' : view === 'From people' ? ' from people' : ''}${label === 'Any label' ? '' : ` ${labelWords[label]}`}`
+  const period = { 'This week': ' this week', Today: ' today', 'Before today': ' before today', 'All time': '' }[time]
   const start = Math.min(page, Math.max(0, Math.ceil(found.length / SIZE) - 1)) * SIZE
   const shown = found.slice(start, start + SIZE)
   const picked = shown.filter((m) => selected.has(m.id)).length
@@ -77,7 +85,7 @@ export function AllEmails() {
         <Segments label="Show" options={views} value={view} onChange={refilter(setView)} />
         <span className="grow" />
         <Pick icon="calendar" label="Received" options={times} value={time} onChange={refilter(setTime)} />
-        <Pick icon="tag" label="Label" options={labelOptions} value={label} onChange={refilter(setLabel)} />
+        <Pick icon="tag" label="Label" on={label !== 'Any label'} options={labelOptions} value={label} onChange={refilter(setLabel)} />
         <Pick icon="filter" label="Sort" options={orders} value={order} onChange={refilter(setOrder)} />
       </div>
       <section className="panel list fill" aria-label="All mail">
@@ -98,17 +106,21 @@ export function AllEmails() {
               )}
             </div>
           </BulkBar>
-        ) : (
+        ) : shown.length > 0 && (
           <div className="bulk is-idle t-small"><Check checked={false} label="Select all on this page" onChange={() => setSelected(new Set(shown.map((m) => m.id)))} />Select all</div>
         )}
         {shown.length
           ? <MailList mails={shown} selected={selected} onSelect={(id) => setSelected(flip(selected, id))} onOpen={(m) => setMails(mails.map((x) => (x.id === m.id ? { ...x, unread: false } : x)))} />
-          : <div className="empty"><h2 className="t-heading">No mail matches these filters</h2><Button onClick={() => { setView('All'); setTime('This week'); setLabel('Any label') }}>Clear filters</Button></div>}
-        <div className="pager">
-          <p className="grow t-small c-faint">{shown.length ? `${start + 1} to ${start + shown.length} of ${total.toLocaleString('en')}${filtered ? ' matches' : ' this week'}` : 'Nothing to show'}</p>
+          : (
+            <Empty name="no-match" title={none} actions={<><Button kind="primary" icon="x" onClick={clear}>Clear filters</Button>{time !== 'All time' && <Button onClick={() => setTime('All time')}>Show all time</Button>}</>}>
+              {narrow > 1 ? `Nothing${period} matches both filters. Remove one, or clear them all.` : `Nothing${period} matches. Look further back, or clear the filters.`}
+            </Empty>
+          )}
+        {shown.length > 0 && <div className="pager">
+          <p className="grow t-small c-faint">{`${start + 1} to ${start + shown.length} of ${total.toLocaleString('en')}${filtered ? ' matches' : ' this week'}`}</p>
           <Button kind="quiet" disabled={!start} onClick={() => { setPage(page - 1); setSelected(new Set()) }}>Previous</Button>
           <Button disabled={start + SIZE >= found.length} onClick={() => { setPage(page + 1); setSelected(new Set()) }}>Next</Button>
-        </div>
+        </div>}
       </section>
     </div>
   )

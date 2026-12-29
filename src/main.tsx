@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/geist'
 import './styles/tokens.css'
@@ -8,8 +8,13 @@ import './styles/shell.css'
 import './styles/screens.css'
 import './styles/screens-2.css'
 import './styles/screens-3.css'
+import './styles/states.css'
 import './styles/motion.css'
 import { App } from './App'
-import { StoreProvider } from './store'
+import { StoreProvider, useStore } from './store'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><StoreProvider><App /></StoreProvider></StrictMode>)
+// The landing page loads on its own, so the app does not carry it.
+const Landing = lazy(() => import('./landing/Landing').then((m) => ({ default: m.Landing })))
+const Page = () => (useStore().route === 'welcome' ? <Suspense><Landing /></Suspense> : <App />)
+
+createRoot(document.getElementById('root')!).render(<StrictMode><StoreProvider><Page /></StoreProvider></StrictMode>)

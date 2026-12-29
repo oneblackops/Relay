@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useKept } from '../kept'
 import { useStore } from '../store'
 import { person, type PersonId } from '../data/people'
+import { Empty } from '../components/Empty'
 import { Avatar, Button, Segments, type Tone } from '../components/ui'
 
 const TODAY = 27
@@ -35,8 +36,9 @@ function status(f: FollowUp): { text: string; tone: Tone; cls: string } {
 }
 
 export function FollowUps() {
-  const { setDueFollowUps, toast } = useStore()
-  const [list, setList] = useKept('follow-ups', seed)
+  const { setDueFollowUps, toast, failed, problem, preview } = useStore()
+  const [kept, setList] = useKept('follow-ups', seed)
+  const list = preview === 'empty' ? [] : kept
   const [view, setView] = useState<'Timeline' | 'List'>('Timeline')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<PersonId | null>(null)
@@ -45,7 +47,11 @@ export function FollowUps() {
   const save = (next: FollowUp[]) => { setList(next); setDueFollowUps(next.filter((f) => f.due <= TODAY).length) }
   const due = list.filter((f) => f.due <= TODAY)
 
+  // Try again can be pressed much later, so it looks at the connection as it is then.
+  const offline = useRef(false)
+  offline.current = problem === 'offline'
   const nudge = (f: FollowUp) => {
+    if (offline.current) { failed(`Couldn’t send the nudge to ${person(f.from).name}`, () => nudge(f)); return }
     const before = list
     save([...list.filter((x) => x !== f), { ...f, sent: TODAY, due: TODAY + 3 }].sort((a, b) => a.due - b.due))
     setEditing(null)
@@ -55,14 +61,18 @@ export function FollowUps() {
   return (
     <div className="content followups">
       <div className="intro">
-        <div className="grow"><h1 className="t-title">{due.length ? `${due.length} ${due.length === 1 ? 'follow-up is' : 'follow-ups are'} due` : 'No follow-ups are due'}</h1><p>Relay tracks every email where you are waiting for an answer.</p></div>
+        <div className="grow"><h1 className="t-title">{!list.length ? 'Follow ups' : due.length ? `${due.length} ${due.length === 1 ? 'follow-up is' : 'follow-ups are'} due` : 'No follow-ups are due'}</h1><p>Relay tracks every email where you are waiting for an answer.</p></div>
         <Segments label="View" options={['Timeline', 'List'] as const} value={view} onChange={setView} />
         <Button icon="plus" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add follow-up</Button>
       </div>
 
       {adding && <AddForm onCancel={() => setAdding(false)} onAdd={(f) => { save([...list, f].sort((a, b) => a.due - b.due)); setAdding(false); toast(`Tracking ${person(f.from).name}`) }} />}
 
-      {view === 'Timeline' ? <Timeline list={list} /> : (
+      {!list.length ? (
+        <Blank><Empty name="follow-ups" title="Nobody owes you a reply" actions={<Button kind="primary" icon="plus" onClick={() => setAdding(true)}>Add follow-up</Button>}>
+          When you send something that needs an answer, add a follow-up. It shows here until they reply.
+        </Empty></Blank>
+      ) : view === 'Timeline' ? <Timeline list={list} /> : (
         <ul className="panel fu-list">
           {list.map((f) => {
             const s = status(f)
@@ -71,16 +81,16 @@ export function FollowUps() {
         </ul>
       )}
 
-      <div className="row nudge-head">
+      {list.length > 0 && <div className="row nudge-head">
         <h2 className="t-heading">Nudges ready to send</h2>
         <ul className="legend" style={{ gap: 16 }}>
           <li><i className="dot" style={{ background: 'var(--blue)' }} />You sent</li>
           <li><i style={{ background: 'var(--violet)' }} />Waiting on them</li>
           <li><i style={{ background: 'var(--yellow)' }} />Overdue, your move</li>
         </ul>
-      </div>
+      </div>}
 
-      {due.length ? (
+      {!list.length ? null : due.length ? (
         <div className="columns fill nudges">
           {due.slice(0, 3).map((f, i) => {
             const name = person(f.from).name
@@ -101,10 +111,28 @@ export function FollowUps() {
   )
 }
 
+const SPAN = LAST - FIRST + 1
+const DayRow = () => (
+  <div className="tl-row tl-head t-caption c-faint" role="row">
+    <span role="columnheader">December</span>
+    <span className="tl-plot" role="columnheader">
+      {Array.from({ length: SPAN }, (_, i) => FIRST + i).map((d) => <span key={d} className={d === TODAY ? 'c-blue' : ''}>{d === TODAY ? 'Today' : d}</span>)}
+    </span>
+    <span role="columnheader"><span className="sr">Status</span></span>
+  </div>
+)
+
+/** The timeline before there is anything on it. */
+const Blank = ({ children }: { children: ReactNode }) => (
+  <div className="panel timeline is-empty">
+    <div aria-hidden><DayRow /></div>
+    <div className="tl-blank"><div className="tl-row" aria-hidden><span /><span className="tl-plot" /><span /></div>{children}</div>
+  </div>
+)
+
 function Timeline({ list }: { list: FollowUp[] }) {
   // Position of a day's centre as a percentage of the plot; each of the 15 days is one equal column.
-  const span = LAST - FIRST + 1
-  const mid = (d: number) => ((Math.min(d, LAST) - FIRST + 0.5) / span) * 100
+  const mid = (d: number) => ((Math.min(d, LAST) - FIRST + 0.5) / SPAN) * 100
   // On narrow screens the plot scrolls, so start with today in view.
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -114,13 +142,7 @@ function Timeline({ list }: { list: FollowUp[] }) {
   }, [])
   return (
     <div ref={box} className="panel timeline" role="table" aria-label="Follow-ups in December">
-      <div className="tl-row tl-head t-caption c-faint" role="row">
-        <span role="columnheader">December</span>
-        <span className="tl-plot" role="columnheader">
-          {Array.from({ length: span }, (_, i) => FIRST + i).map((d) => <span key={d} className={d === TODAY ? 'c-blue' : ''}>{d === TODAY ? 'Today' : d}</span>)}
-        </span>
-        <span role="columnheader"><span className="sr">Status</span></span>
-      </div>
+      <DayRow />
       {list.map((f, i) => {
         const s = status(f)
         const late = f.due < TODAY

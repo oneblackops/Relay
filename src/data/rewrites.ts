@@ -38,14 +38,21 @@ export function rewrite(ask: string, body: string): Version[] | null {
 
 const day = /\b(today|tomorrow|tonight|(mon|tues|wednes|thurs|fri|satur|sun)day|next week|\d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december))\b/i
 
-export function checks(to: number, subject: string, body: string, files: number): { ok: boolean; text: string }[] {
+export type Check = { ok: boolean; text: string; /** Stops the email from going out. */ stop?: boolean }
+
+export function checks(to: number, subject: string, body: string, files: number, wrong = 0, big = 0): Check[] {
   const asks = (body.match(/\?/g) ?? []).length
   const mentions = mentionsFile(body)
-  return [
-    { ok: to > 0, text: to ? 'Everyone in To knows the project' : 'Add someone in To' },
-    subject.trim() ? { ok: asks === 1 && day.test(body), text: asks > 1 ? `${asks} questions, try to ask one` : asks && !day.test(body) ? 'One clear question, no date yet' : asks ? 'One clear question, one date' : 'No question or date yet' } : { ok: false, text: 'Add a subject' },
-    mentions || files ? { ok: files > 0, text: files > 1 ? `${files} files attached` : 'File attached' } : { ok: true, text: 'No file mentioned' },
-  ]
+  const people: Check = wrong
+    ? { ok: false, stop: true, text: wrong === 1 ? 'One address is incomplete' : `${wrong} addresses are incomplete` }
+    : { ok: to > 0, text: to ? 'Everyone in To knows the project' : 'Add someone in To' }
+  const attached: Check = big
+    ? { ok: false, stop: true, text: big === 1 ? 'One file is over 25 MB' : `${big} files are over 25 MB` }
+    : mentions || files ? { ok: files > 0, text: files > 1 ? `${files} files attached` : 'File attached' } : { ok: true, text: 'No file mentioned' }
+  const ask: Check =
+    subject.trim() ? { ok: asks === 1 && day.test(body), text: asks > 1 ? `${asks} questions, try to ask one` : asks && !day.test(body) ? 'One clear question, no date yet' : asks ? 'One clear question, one date' : 'No question or date yet' } : { ok: false, text: 'Add a subject' }
+  // What stops the email comes last, next to the Send button.
+  return [people, ask, attached].sort((a, b) => Number(!!a.stop) - Number(!!b.stop))
 }
 
 export const mentionsFile = (body: string) => body.match(/\battach(ed|ment|ments|ing)?\b/i)?.[0]

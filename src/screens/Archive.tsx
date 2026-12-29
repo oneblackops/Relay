@@ -4,37 +4,42 @@ import { useStore } from '../store'
 import { person } from '../data/people'
 import { archive, categories, months, moveTo, type Archived, type Category, type Month } from '../data/boxes'
 import { BulkBar, flip, MailList } from '../components/MailList'
+import { Empty } from '../components/Empty'
 import { Button, Icon } from '../components/ui'
 
 const monthTotals: Record<Month | 'All time', string> = { 'All time': '18,402', 'December 2026': '1,204', 'November 2026': '1,377', 'October 2026': '1,190', Earlier: '14,631' }
 const categoryTotals: Record<Category, string> = { Primary: '7,730', 'Clients and projects': '3,312', 'Internal team': '2,760', 'Everything else': '4,600' }
 const filler = new Set('a an and about after at before by did for from in me my of on or sent that the to was we with you'.split(' '))
 
-/** Keeps the mail that answers most of the question, so a whole sentence works as a search. */
-function search(mails: Archived[], q: string) {
+/** Mail that answers more than half of the question, so a whole sentence works as a search. `close` is mail that answers some of it. */
+function search(mails: Archived[], q: string): { hits: Archived[]; close: Archived[] } {
   const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !filler.has(w))
-  if (!words.length) return mails
+  if (!words.length) return { hits: mails, close: [] }
   const scored = mails.map((m) => {
     const text = `${person(m.from).name} ${m.subject} ${m.snippet} ${m.tag}`.toLowerCase()
     return { m, score: words.filter((w) => text.includes(w)).length }
   })
-  const best = Math.max(...scored.map((s) => s.score))
-  return best ? scored.filter((s) => s.score === best).map((s) => s.m) : []
+  const best = Math.max(0, ...scored.map((s) => s.score))
+  const top = best ? scored.filter((s) => s.score === best).map((s) => s.m) : []
+  return best > words.length / 2 ? { hits: top, close: [] } : { hits: [], close: top }
 }
 
 export function Archive() {
-  const { toast, addThreads } = useStore()
+  const { toast, addThreads, preview } = useStore()
   const [mails, setMails] = useKept('archive', archive)
   const [when, setWhen] = useState<Month | 'All time'>('December 2026')
   const [category, setCategory] = useState<Category | null>(null)
-  const [hasFile, setHasFile] = useState(false)
+  const [hasFile, setHasFile] = useState(preview === 'empty')
   const [large, setLarge] = useState(false)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(preview === 'empty' ? 'poster invoice' : '')
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
-  // A question looks through everything, not only the open month.
-  const pool = mails.filter((m) => (q.trim() || when === 'All time' || m.month === when) && (!category || m.category === category) && (!hasFile || m.tag) && (!large || (m.mb ?? 0) >= 10))
-  const shown = search(pool, q)
+  const pool = mails.filter((m) => (when === 'All time' || m.month === when) && (!category || m.category === category) && (!hasFile || m.tag) && (!large || (m.mb ?? 0) >= 10))
+  const { hits: shown } = search(pool, q)
+  // Close matches come from everywhere, because the filters may be what hides the right one.
+  const { hits, close } = search(mails, q)
+  const near = [...hits, ...close].slice(0, 3)
+  const looked = [when === 'All time' ? 'all time' : when, ...(category ? [`in ${category}`] : []), ...(hasFile ? ['in emails with files'] : []), ...(large ? ['in files over 10 MB'] : [])].join(', ')
   const picked = mails.filter((m) => selected.has(m.id))
 
   const move = (text: string, file: () => () => void) => {
@@ -76,15 +81,25 @@ export function Archive() {
               <Icon name="search" className="c-soft" />
               <input className="grow" type="search" aria-label="Search the archive" placeholder="Try “the PDF Jane sent before the kickoff”" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
-            {q.trim()
-              ? <button type="button" className="tag tone-neutral" onClick={() => setQ('')}>Clear search</button>
-              : <button type="button" className="tag tone-neutral" title={when === 'All time' ? undefined : 'Show all time'} onClick={() => setWhen('All time')}>{when}</button>}
+            <button type="button" className="tag tone-neutral" title={when === 'All time' ? undefined : 'Show all time'} onClick={() => setWhen('All time')}>{when}</button>
             {large && <button type="button" className="tag tone-blue" aria-pressed onClick={() => setLarge(false)}>Over 10 MB</button>}
             <button type="button" className={`tag tone-${hasFile ? 'blue' : 'neutral'}`} aria-pressed={hasFile} onClick={() => setHasFile(!hasFile)}>Has file</button>
           </div>
           {shown.length
             ? <MailList mails={shown} selected={selected} onSelect={(id) => setSelected(flip(selected, id))} />
-            : <div className="empty"><h2 className="t-heading">Nothing in the archive matches</h2><p>Try a name, a subject or a type of file.</p><Button onClick={clear}>Clear filters</Button></div>}
+            : (
+              <Empty name="search" title={q.trim() ? `Nothing found for “${q.trim()}”` : 'Nothing in the archive matches'}
+                actions={<>
+                  {when !== 'All time' && <Button kind="primary" icon="search" onClick={() => setWhen('All time')}>Search all time</Button>}
+                  {hasFile && <Button onClick={() => setHasFile(false)}>Remove “Has file”</Button>}
+                  {when === 'All time' && !hasFile && <Button onClick={clear}>Clear search and filters</Button>}
+                </>}
+                after={q.trim() && near.length > 0 && (
+                  <div className="close-matches t-small"><span className="c-faint">Close matches</span>{near.map((m) => <button key={m.id} type="button" className="tag tone-neutral" onClick={() => { clear(); setQ(m.subject) }}>{m.subject}</button>)}</div>
+                )}>
+                We looked in {looked}. {when !== 'All time' || hasFile ? `It may be ${[when !== 'All time' && 'older', hasFile && 'saved without a file'].filter(Boolean).join(', or ')}.` : 'Try a name, a subject or a type of file.'}
+              </Empty>
+            )}
           {picked.length > 0 && <BulkBar count={picked.length} actions={[
             { label: 'Move to inbox', icon: 'inbox', run: () => move(`Moved ${n} to your inbox`, () => addThreads(picked)) },
             { label: 'Delete', icon: 'trash', run: () => move(`Moved ${n} to Trash`, () => moveTo('trash', picked)) },

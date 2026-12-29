@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useKept } from '../kept'
 import { useStore } from '../store'
+import { Empty } from '../components/Empty'
 import { Badge, Button, Icon, IconButton } from '../components/ui'
 
 type Item = { id: string; name: string; email: string; subject: string; why: string; risk: 1 | 2 | 3 | 4 | 5; body: string }
@@ -17,7 +18,7 @@ const seed: Item[] = [
 const verdict = (risk: number) => (risk === 1 ? 'Might be real' : risk === 5 ? 'Dangerous' : 'Likely spam')
 
 export function Spam() {
-  const { toast } = useStore()
+  const { toast, preview } = useStore()
   const [items, setItems] = useKept('spam', seed)
   const [open, setOpen] = useState<string | null>(null)
   const maybe = items.find((i) => i.risk === 1)
@@ -28,11 +29,21 @@ export function Spam() {
     toast(text, () => setItems(before))
   }
 
+  if (!items.length || preview === 'empty') {
+    return (
+      <div className="content">
+        <Empty level="h1" name="spam" title="No spam" actions={<Button icon="search" onClick={() => document.querySelector<HTMLInputElement>('.topbar .search input')?.focus()}>Search all email</Button>}>
+          Missing an email you expected? Search for it, because it may be in another folder.
+        </Empty>
+      </div>
+    )
+  }
+
   return (
     <div className="content">
       <div className="intro">
-        <div className="grow"><h1 className="t-title">Spam</h1><p>{items.length ? `${items.length} ${items.length === 1 ? 'email' : 'emails'} held back this week. Images and links are switched off here.` : 'Nothing is held back right now.'}</p></div>
-        <Button icon="trash" disabled={!items.length} onClick={() => change([], `Deleted ${items.length} spam ${items.length === 1 ? 'email' : 'emails'}`)}>Delete all spam</Button>
+        <div className="grow"><h1 className="t-title">Spam</h1><p>{items.length} {items.length === 1 ? 'email' : 'emails'} held back this week. Images and links are switched off here.</p></div>
+        <Button icon="trash" onClick={() => change([], `Deleted ${items.length} spam ${items.length === 1 ? 'email' : 'emails'}`)}>Delete all spam</Button>
       </div>
       {maybe && (
         <div className="notice">
@@ -64,7 +75,6 @@ export function Spam() {
             )
           })}
         </ul>
-        {!items.length && <div className="empty"><h2 className="t-heading">No spam</h2><p>Relay puts suspicious mail here so it never reaches your inbox.</p></div>}
         <p className="t-small c-faint foot">Relay deletes spam after 30 days.</p>
       </section>
     </div>

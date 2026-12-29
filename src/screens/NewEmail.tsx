@@ -1,27 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { keep, read } from '../kept'
-import { people, person, type PersonId } from '../data/people'
+import { addressProblem, byAddress, people, person, type PersonId } from '../data/people'
+import { InlineError } from '../components/Errors'
 import type { Draft } from '../data/drafts'
 import { sent, sentMail } from '../data/sent'
-import { checks, isRoundFour, mentionsFile, rewrite, words, type Version } from '../data/rewrites'
+import { checks, isRoundFour, mentionsFile, rewrite, words, type Check, type Version } from '../data/rewrites'
 import { useSettings } from '../settings'
 import { Avatar, Button, Icon, IconButton, Tag } from '../components/ui'
 
 type Field = 'to' | 'cc' | 'bcc'
+type Attached = { name: string; mb: number; link?: boolean }
 type Turn = { ask: string; versions: Version[] | null }
 
 const times = ['Today, 17:00', 'Tomorrow, 09:00', 'Monday, 09:00']
+const LIMIT = 25
 const isMac = navigator.platform.startsWith('Mac')
 
 export function NewEmail() {
-  const { composeStart: start, compose, drafts, setDrafts, toast, go } = useStore()
+  const { composeStart: start, compose, drafts, setDrafts, toast, failed, go, problem } = useStore()
+  const broken = problem === 'fieldError'
   const mine = useSettings()
-  const [who, setWho] = useState<Record<Field, PersonId[]>>({ to: start?.to ?? [], cc: [], bcc: [] })
+  const [who, setWho] = useState<Record<Field, PersonId[]>>({ to: broken ? ['studio', byAddress('jane@sendmail')] : start?.to ?? [], cc: [], bcc: [] })
   const [shown, setShown] = useState<Field[]>(['to'])
   const [subject, setSubject] = useState(start?.subject ?? '')
   const [body, setBody] = useState(start?.body ?? (mine.sign ? `\n\n${mine.sign}` : ''))
-  const [files, setFiles] = useState<string[]>([])
+  const [files, setFiles] = useState<Attached[]>(broken ? [{ name: 'Round four.pdf', mb: 31 }] : [])
   const [remind, setRemind] = useState(false)
   const [fromOpen, setFromOpen] = useState(false)
   const [status, setStatus] = useState<'' | 'Saving' | 'Draft saved'>(start?.draftId ? 'Draft saved' : '')
@@ -38,7 +42,10 @@ export function NewEmail() {
   const [from, setFrom] = useState<string | null>(null)
   const sender = from ?? String(mine.email)
   const missing = files.length ? undefined : mentionsFile(body)
-  const review = checks(who.to.length, subject, body, files.length)
+  const wrong = Object.values(who).flat().filter((id) => addressProblem(person(id).email))
+  const big = files.filter((f) => f.mb > LIMIT && !f.link)
+  const toFix = wrong.length + big.length
+  const review = checks(who.to.length, subject, body, files.length, wrong.length, big.length)
   const edit = <T,>(fn: (v: T) => void) => (v: T) => { touched.current = true; fn(v) }
 
   // Save as you type, once there is something worth keeping.
@@ -50,11 +57,11 @@ export function NewEmail() {
   }, [who, subject, body, files])
 
   const asDraft = (): Draft => {
-    const ready = who.to.length > 0 && !!subject.trim() && !missing
+    const ready = who.to.length > 0 && !!subject.trim() && !missing && !toFix
     return {
       id: draftId.current ?? '', to: who.to[0], others: who.to.slice(1), when: 'Just now', subject: subject.trim() || 'No subject', body,
-      needs: ready ? 'Ready to send' : missing ? 'Mentions a file, none attached' : who.to.length ? 'Add a subject' : 'Add a recipient',
-      tone: ready ? 'green' : missing ? 'red' : 'amber', action: ready ? 'Send' : missing ? 'Add file' : 'Finish',
+      needs: ready ? 'Ready to send' : wrong.length ? 'Fix an address' : big.length ? 'A file is too big' : missing ? 'Mentions a file, none attached' : who.to.length ? 'Add a subject' : 'Add a recipient',
+      tone: ready ? 'green' : missing || toFix ? 'red' : 'amber', action: ready ? 'Send' : missing ? 'Add file' : 'Finish',
     }
   }
   const persist = () => {
@@ -67,6 +74,16 @@ export function NewEmail() {
   const reopen = (d: Draft | null) => compose({ to: who.to, subject, body, draftId: d?.id })
   const finish = (text: string, snippet: string, time: string) => {
     if (!who.to.length) { toInput.current?.focus(); toast('Add someone in To first'); return }
+    if (toFix) {
+      if (wrong.length) document.querySelector<HTMLElement>('.who-chip.is-wrong button')?.focus()
+      else document.querySelector<HTMLElement>('.composer .inline-error')?.focus()
+      return
+    }
+    if (problem === 'offline') {
+      persist()
+      failed('You’re offline. This email is saved in Drafts', () => go('drafts'))
+      return
+    }
     const before = read('sent', sent)
     const old = drafts
     const draft = asDraft()
@@ -119,7 +136,12 @@ export function NewEmail() {
 
         <div className="write">
           <Editor value={body} onChange={edit(setBody)} />
-          {files.length > 0 && <ul className="files t-small">{files.map((f) => <li key={f}><Icon name="clip" className="c-soft" /><span className="cut">{f}</span><button type="button" className="bare-btn" aria-label={`Remove ${f}`} onClick={() => edit(setFiles)(files.filter((x) => x !== f))}><Icon name="x" size={14} /></button></li>)}</ul>}
+          {big.map((f) => (
+            <InlineError key={f.name} icon="clip" focus={false} title={`${f.name} is too big to attach`} actions={<><Button kind="primary" onClick={() => edit(setFiles)(files.map((x) => (x === f ? { ...x, link: true } : x)))}>Send as a link</Button><Button onClick={() => edit(setFiles)(files.filter((x) => x !== f))}>Remove</Button></>}>
+              It is {f.mb} MB. The limit is {LIMIT} MB.
+            </InlineError>
+          ))}
+          {files.length > big.length && <ul className="files t-small">{files.filter((f) => !big.includes(f)).map((f) => <li key={f.name}><Icon name="clip" className="c-soft" /><span className="cut">{f.name}{f.link && ', as a link'}</span><button type="button" className="bare-btn" aria-label={`Remove ${f.name}`} onClick={() => edit(setFiles)(files.filter((x) => x !== f))}><Icon name="x" size={14} /></button></li>)}</ul>}
           {missing && (
             <div className="missing" role="status"><Icon name="clip" /><span className="grow">You wrote “{missing}” but there is no file here.</span><Button icon="clip" onClick={() => picker.current?.click()}>Add file</Button></div>
           )}
@@ -131,9 +153,13 @@ export function NewEmail() {
             <Button icon="calendar" aria-expanded={planning} onClick={() => setPlanning(!planning)}>Schedule</Button>
             {planning && <div className="pop up">{times.map((t) => <button key={t} type="button" className="item t-small" onClick={() => plan(t)}>{t}</button>)}</div>}
           </div>
-          <span className="row t-small c-faint saved" role="status" style={{ gap: 6 }}>{status === 'Draft saved' && <Icon name="check" size={14} />}{status}</span>
+          <span className={`row t-small ${toFix ? 'c-red' : 'c-faint saved'}`} role="status" style={{ gap: 6 }}>{toFix ? <><Icon name="alert" size={14} />Fix {toFix === 1 ? '1 thing' : `${toFix} things`}, then send</> : <>{status === 'Draft saved' && <Icon name="check" size={14} />}{status}</>}</span>
           <span className="grow" />
-          <input ref={picker} type="file" multiple hidden onChange={(e) => { edit(setFiles)([...new Set([...files, ...[...(e.target.files ?? [])].map((f) => f.name)])]); e.target.value = '' }} />
+          <input ref={picker} type="file" multiple hidden onChange={(e) => {
+            const added = [...(e.target.files ?? [])].map((f): Attached => ({ name: f.name, mb: Math.ceil(f.size / 1_000_000) }))
+            edit(setFiles)([...files.filter((f) => !added.some((a) => a.name === f.name)), ...added])
+            e.target.value = ''
+          }} />
           <IconButton icon="clip" label="Attach a file" onClick={() => picker.current?.click()} />
           <IconButton icon="alarm-clock" label="Remind me if nobody replies in 3 days" aria-pressed={remind} onClick={() => setRemind(!remind)} />
           <IconButton icon="trash" label="Delete draft" onClick={discard} />
@@ -149,13 +175,17 @@ function People({ field, ids, taken, onChange, input, autoFocus, children }: { f
   const [q, setQ] = useState('')
   const [at, setAt] = useState(0)
   const label = { to: 'To', cc: 'Cc', bcc: 'Bcc' }[field]
-  const found = !q.trim() ? [] : (Object.keys(people) as PersonId[]).filter((id) => id !== 'joshua' && !taken.includes(id) && `${person(id).name} ${person(id).email}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 5)
-  const add = (id: PersonId) => { onChange([...ids, id]); setQ(''); setAt(0) }
+  const found = !q.trim() ? [] : (Object.keys(people) as PersonId[]).filter((id) => !['joshua', 'lucia', 'samuel', 'theo'].includes(id) && !taken.includes(id) && `${person(id).name} ${person(id).email}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 5)
+  const add = (id: PersonId) => { if (!taken.includes(id)) onChange([...ids, id]); setQ(''); setAt(0) }
+  const address = q.trim().replace(/[,;]$/, '')
+  const wrong = ids.filter((id) => addressProblem(person(id).email))
+  const keepTyped = () => (address.includes('@') ? add(byAddress(address)) : setQ(''))
   return (
-    <div className="line" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setQ('') }}>
+    <>
+    <div className={`line ${wrong.length ? 'has-error' : ''}`} onBlur={(e) => { if (q && !e.currentTarget.contains(e.relatedTarget)) keepTyped() }}>
       <span className="name">{label}</span>
       <div className="chips grow">
-        {ids.map((id) => <span key={id} className="who-chip"><Avatar id={id} size={24} /><span className="cut">{person(id).name}</span><button type="button" aria-label={`Remove ${person(id).name}`} onClick={() => onChange(ids.filter((x) => x !== id))}><Icon name="x" size={14} /></button></span>)}
+        {ids.map((id) => <span key={id} className={`who-chip ${wrong.includes(id) ? 'is-wrong' : ''}`}>{wrong.includes(id) ? <Icon name="alert" /> : <Avatar id={id} size={24} />}<span className="cut">{person(id).name}</span><button type="button" aria-label={`Remove ${person(id).name}`} onClick={() => onChange(ids.filter((x) => x !== id))}><Icon name="x" size={14} /></button></span>)}
         <input ref={input} autoFocus={autoFocus} aria-label={`Add someone to ${label}`} placeholder={ids.length ? '' : 'Type a name or address'} value={q} onChange={(e) => { setQ(e.target.value); setAt(0) }}
           onKeyDown={(e) => {
             if (e.key === 'Backspace' && !q && ids.length) onChange(ids.slice(0, -1))
@@ -163,16 +193,19 @@ function People({ field, ids, taken, onChange, input, autoFocus, children }: { f
             if (e.key === 'ArrowUp') { e.preventDefault(); setAt(Math.max(at - 1, 0)) }
             if (e.key === 'Escape') setQ('')
             if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && found[at]) { e.preventDefault(); add(found[at]) }
+            else if ((e.key === 'Enter' || e.key === ',' || e.key === ';') && address.includes('@')) { e.preventDefault(); keepTyped() }
           }} />
         {q.trim() && (
           <div className="pop">
             {found.map((id, i) => <button key={id} type="button" className={`item ${i === at ? 'is-active' : ''}`} onClick={() => add(id)}><Avatar id={id} size={28} /><span className="grow"><span className="t-small" style={{ display: 'block' }}>{person(id).name}</span><span className="t-caption c-faint">{person(id).email}</span></span></button>)}
-            {!found.length && <p className="none t-small c-soft">Nobody in your contacts matches “{q.trim()}”.</p>}
+            {!found.length && <p className="none t-small c-soft">{address.includes('@') ? `Press Enter to add ${address}` : `Nobody in your contacts matches “${q.trim()}”.`}</p>}
           </div>
         )}
       </div>
       {children}
     </div>
+    {wrong.length > 0 && <div className="line-error t-small c-red" role="alert">{wrong.map((id) => <p key={id}>{addressProblem(person(id).email) === 'ending' ? `${id} is missing its ending, such as .com` : `${id} is not a full address. Use one like name@example.com`}</p>)}</div>}
+    </>
   )
 }
 
@@ -210,7 +243,7 @@ function Editor({ value, onChange }: { value: string; onChange: (s: string) => v
   )
 }
 
-function Assistant({ turns, setTurns, body, onReplace, review, focus }: { turns: Turn[]; setTurns: (t: Turn[]) => void; body: string; onReplace: (s: string) => void; review: { ok: boolean; text: string }[]; focus: boolean }) {
+function Assistant({ turns, setTurns, body, onReplace, review, focus }: { turns: Turn[]; setTurns: (t: Turn[]) => void; body: string; onReplace: (s: string) => void; review: Check[]; focus: boolean }) {
   const [ask, setAsk] = useState('')
   const [seen, setSeen] = useState<Record<string, number>>({})
   const end = useRef<HTMLDivElement>(null)
@@ -249,7 +282,7 @@ function Assistant({ turns, setTurns, body, onReplace, review, focus }: { turns:
       </div>
       <div className="before push t-small">
         <h3 className="t-small">Before you send</h3>
-        {review.map((c, i) => <p key={i} className={`row ${c.ok ? 'c-soft' : 'c-amber'}`}><Icon name={c.ok ? 'check' : 'x'} size={14} className={c.ok ? 'c-green' : ''} /><span className="grow">{c.text}</span></p>)}
+        {review.map((c, i) => <p key={i} className={`row ${c.ok ? 'c-soft' : c.stop ? 'c-red' : 'c-amber'}`}><Icon name={c.ok ? 'check' : 'x'} size={14} className={c.ok ? 'c-green' : ''} /><span className="grow">{c.text}</span></p>)}
       </div>
       <form className="ask" onSubmit={(e) => { e.preventDefault(); request(ask) }}>
         <input className="grow t-small" autoFocus={focus} aria-label="Tell AI what to change" placeholder="Tell AI what to change" value={ask} onChange={(e) => setAsk(e.target.value)} />

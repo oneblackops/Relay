@@ -4,12 +4,13 @@ import { useStore } from '../store'
 import { person } from '../data/people'
 import { trash, type Trashed } from '../data/boxes'
 import { BulkBar, flip } from '../components/MailList'
+import { Empty } from '../components/Empty'
 import { Avatar, Button, Check, Segments } from '../components/ui'
 
 const orders = ['Expiring first', 'Newest first'] as const
 
 export function Trash() {
-  const { toast, addThreads } = useStore()
+  const { toast, addThreads, preview } = useStore()
   const [items, setItems] = useKept('trash', trash)
   const [order, setOrder] = useState<(typeof orders)[number]>('Expiring first')
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -25,12 +26,20 @@ export function Trash() {
     toast(restore ? `Restored ${gone.length === 1 ? `“${gone[0].subject}”` : say(gone.length)}` : `Deleted ${say(gone.length)} for good`, () => { undo?.(); setItems(before) })
   }
 
+  if (!items.length || preview === 'empty') {
+    return (
+      <div className="content">
+        <Empty level="h1" name="trash" title="Trash is empty">Emails you delete wait here for 30 days, in case you change your mind.</Empty>
+      </div>
+    )
+  }
+
   return (
     <div className="content">
       <div className="intro">
         <div className="grow"><h1 className="t-title">Trash</h1><p>Emails stay here for 30 days, then they are gone for good.</p></div>
         <Segments label="Sort" options={orders} value={order} onChange={setOrder} />
-        <Button icon="trash" disabled={!items.length} onClick={() => remove(items, false)}>Empty trash</Button>
+        <Button icon="trash" onClick={() => remove(items, false)}>Empty trash</Button>
       </div>
       <section className="panel list fill" aria-label="Deleted mail">
         <ul>
@@ -48,9 +57,8 @@ export function Trash() {
             </li>
           ))}
         </ul>
-        {!items.length && <div className="empty"><h2 className="t-heading">Trash is empty</h2><p>Anything you delete waits here for 30 days.</p></div>}
         {picked.length > 0 && <BulkBar count={picked.length} actions={[{ label: 'Restore', icon: 'undo', run: () => remove(picked, true) }, { label: 'Delete for good', icon: 'trash', run: () => remove(picked, false) }]} />}
-        {items.length > 0 && <p className="t-small c-faint foot">{say(items.length)}, {items.reduce((n, i) => n + i.mb, 0)} MB</p>}
+        <p className="t-small c-faint foot">{say(items.length)}, {items.reduce((n, i) => n + i.mb, 0)} MB</p>
       </section>
     </div>
   )

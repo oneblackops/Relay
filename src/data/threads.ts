@@ -1,5 +1,5 @@
 import type { LaneData } from '../components/ui'
-import type { PersonId } from './people'
+import { person, type PersonId } from './people'
 
 export type Message = { from: PersonId | 'you'; at: string; body: string[] }
 export type Draft = { title: string; versions: string[] }
@@ -110,3 +110,10 @@ export const threads: Thread[] = [
     messages: [{ from: 'tolu', at: 'Saturday, 09:00', body: ['The studio is closed until 4 January. Enjoy the break, talk in the new year.', 'Tolu'] }],
   },
 ]
+
+/** The thread after you answer it: the last turn ends and theirs begins. */
+export const replied = (all: Thread[], id: string, text: string) => all.map((t): Thread => t.id !== id ? t : {
+  ...t, group: 'Waiting on them', time: 'Now', snippet: text, state: `With ${person(t.from).name.split(' ')[0]} since just now`, total: t.total + 1,
+  lane: t.lane && [...t.lane.slice(0, -1), ['you', t.lane.at(-1)![1] - 8], ['on-them', 8]],
+  messages: [...t.messages, { from: 'you', at: 'Just now', body: text.split(/\n+/) }],
+})

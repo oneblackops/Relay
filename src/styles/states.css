@@ -1,0 +1,150 @@
+/* Error and empty states. The art is drawn from the same bars, tiles and letters as the rest of Relay. */
+.art { position: relative; flex: none; width: 260px; height: 120px; }
+.art i { position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); border-radius: 99px; }
+.art .bar-you { background: var(--blue); }
+.art .bar-them { background: var(--track); }
+.art .bar-on-them { background: var(--violet); }
+.art .bar-wait { background: var(--yellow); }
+.art .bar-line { background: var(--line); }
+.art .slot { border: 1.5px dashed var(--track); background: var(--sheet); }
+.art .slot.is-yellow { border-width: 1.75px; border-color: var(--yellow); }
+.art .letter { border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); box-shadow: var(--shadow-raised); }
+/* Lines are placed from the letter's outer edge. */
+.art .letter > i { margin: -1px 0 0 -1px; }
+.art .caret { border-radius: 2px; background: var(--blue); }
+.art .tile { display: grid; place-items: center; border-radius: 14px; background: var(--ink); color: var(--sheet); box-shadow: var(--shadow-raised); }
+.art .tile.is-yellow { background: var(--yellow); color: #1b1b1f; }
+.art.broken { width: 280px; }
+
+.empty-state { gap: 10px; }
+.empty-state > :is(h1, h2) { color: var(--ink); }
+.empty-state > .art { margin-bottom: 16px; }
+.empty-state > p { max-width: 400px; }
+.empty .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.empty .actions .btn { margin-top: 0; }
+.problem { gap: 12px; }
+.problem > p { max-width: 460px; }
+.problem .actions { margin-top: 8px; }
+.close-matches { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding-top: 14px; }
+
+.banner { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 6px 6px 16px; border-radius: 12px; }
+.banner strong { margin-right: 8px; }
+.banner p > span { color: var(--ink); }
+.banner .btn { color: var(--ink); }
+
+.card-error { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.card-error .tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--fill); color: var(--soft); }
+.card-error .btn { margin-top: 8px; }
+
+.inline-error { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 12px; background: var(--tint-red); outline: none; }
+.inline-error .grow p + p { margin-top: 1px; }
+.field-error { display: flex; align-items: center; gap: 6px; color: var(--red-text); }
+.voice.is-failed { border-color: var(--red-text); }
+
+.toast { gap: 12px; padding: 12px 16px; border-radius: 14px; font-size: 14px; line-height: 20px; box-shadow: var(--shadow-float); }
+.toast button { text-decoration: none; }
+.toast button:hover { text-decoration: underline; }
+.toast .bare-btn { font-weight: 500; }
+.toast :focus-visible { outline-color: var(--sheet); }
+.toasts.is-error { top: 98px; right: 260px; bottom: auto; left: auto; transform: none; }
+
+.pick.is-on { border-color: var(--blue); color: var(--blue); }
+.pick.is-on:hover { color: var(--blue); }
+
+.bone { display: block; flex: none; max-width: 100%; border-radius: 6px; background: var(--line); }
+.bone.is-light { background: var(--fill); }
+.bone-rows { display: flex; flex-direction: column; gap: 12px; }
+.bone-rows > div { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.bone-rows span { display: flex; flex-direction: column; gap: 6px; }
+.stats button > .bone { margin-block: 4px; }
+.stats button > .bone.is-note { margin-block: 3px; }
+.bone-list { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.bone-gauge { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 12px; }
+.bone-gauge > :first-child { border-radius: 100px 100px 8px 8px; margin-bottom: 4px; }
+
+/* Smart inbox */
+.group-note { padding: 2px 0 14px 28px; }
+.inbox > .empty { min-width: 0; }
+
+/* Follow ups */
+.timeline.is-empty { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; }
+.tl-blank { position: relative; flex: 1; display: flex; }
+.tl-blank .empty { position: relative; z-index: 1; margin-right: 142px; }
+/* The same columns as the header row, so Today runs down the page. */
+.tl-blank > .tl-row { position: absolute; inset: 0; height: auto; border: 0; background: none; }
+
+/* Snoozed */
+.drop.is-tall { flex: 1; flex-direction: column; justify-content: center; margin-top: 0; min-height: 180px; border: 1px dashed var(--track); text-align: center; color: var(--soft); }
+.drop.is-tall strong { color: var(--ink); }
+
+/* Notifications */
+.bell .pop.is-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 360px; max-width: calc(100vw - 32px); padding: 18px; border-radius: 16px; text-align: center; box-shadow: var(--shadow-float); }
+.bell .pop.is-empty > h2:first-child { align-self: stretch; text-align: left; }
+.bell .pop.is-empty > p { max-width: 280px; }
+.bell .pop.is-empty .btn { margin-top: 8px; }
+
+/* The first day */
+.big-count { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em; }
+.bar.is-tall, .bar.is-tall span { height: 10px; border-radius: 5px; }
+.first-day { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; }
+.first-day .card { gap: 12px; min-height: 212px; }
+.setup li { display: flex; align-items: center; gap: 12px; min-height: 50px; border-top: 1px solid var(--line); }
+.setup li:first-child { min-height: 38px; border-top: 0; }
+.setup .step { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--track); border-radius: 10px; }
+.setup .is-done .step { border-color: var(--blue); background: var(--blue); color: var(--sheet); }
+.setup .is-done { color: var(--soft); }
+.later { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: minmax(260px, 1fr) 150px; gap: 16px; }
+.later section { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; border: 1px dashed var(--track); border-radius: 14px; text-align: center; }
+.later section.is-big { grid-column: span 3; }
+.later p { max-width: 260px; }
+
+/* New email */
+.who-chip.is-wrong { padding-left: 10px; box-shadow: inset 0 0 0 1.5px var(--red-text); color: var(--red-text); }
+.composer .line.has-error { border-bottom-color: transparent; }
+.composer .line-error { padding: 0 20px 12px 92px; border-bottom: 1px solid var(--line); }
+
+/* Settings */
+.setting .control-stack { flex: none; display: flex; flex-direction: column; gap: 6px; width: 260px; }
+.control[aria-invalid='true'] { border-width: 2px; padding-inline: 11px; }
+/* The red stays while the field is being fixed, and the focus ring sits outside it. */
+.control[aria-invalid='true']:is(:focus-within, :focus) { border-color: var(--red-text); outline-offset: 2px; }
+
+@media (max-width: 1100px) {
+  .tl-blank .empty { margin-right: 0; }
+  .toasts.is-error { right: 20px; }
+  .first-day { grid-template-columns: minmax(0, 1fr); }
+  .first-day .card { min-height: 0; }
+}
+@media (max-width: 860px) {
+  /* There is no reading pane here, so the message sits under the three groups. */
+  .inbox.is-clear { flex-direction: column; }
+  .inbox.is-clear .inbox-list { flex: none; }
+  /* An empty calendar is wider than the screen and says nothing the message does not. */
+  .timeline.is-empty > [aria-hidden], .tl-blank > .tl-row { display: none; }
+}
+@media (max-width: 620px) {
+  .topbar .bell .pop .btn { padding: 8px 12px; }
+  .topbar .bell .pop .btn .label { display: inline; }
+  .send-row { flex-wrap: wrap; }
+  .send-row > .c-red { order: -1; flex-basis: 100%; }
+  .toasts, .toasts.is-error { left: 12px; right: 12px; transform: none; }
+  .toast { white-space: normal; }
+  .banner { flex-wrap: wrap; padding: 12px 16px; }
+  .banner .btn { margin-left: 28px; }
+  .inline-error { flex-wrap: wrap; }
+  .inline-error > .grow { flex-basis: calc(100% - 40px); }
+  .later { display: flex; flex-direction: column; }
+  .later section { min-height: 150px; }
+  .setting .control-stack { width: 100%; }
+  .composer .line-error { padding-left: 16px; }
+}
+
+/* A state replaces what was there, so it fades in once. Only the loader keeps moving, because work is still going on. */
+:is(.empty-state, .problem, .card-error, .inline-error, .banner) { animation: fade-in 0.2s ease; }
+.is-spinning { animation: turn 1.6s linear infinite; }
+@keyframes turn { to { rotate: 1turn; } }
+.field-error { animation: fade-in 0.15s ease; }
+:root[data-input='keyboard'] :is(.empty-state, .problem) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .is-spinning { animation: none; }
+}

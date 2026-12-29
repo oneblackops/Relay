@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
+import { useKept } from '../kept'
 import { useSwapFade } from '../motion'
+import { InlineError } from '../components/Errors'
 import { person } from '../data/people'
 import { waiting, type Waiting } from '../data/waiting'
 import { AllDone } from '../components/AllDone'
@@ -21,9 +23,9 @@ function compose(w: Waiting, style: Style | null) {
 const PAGE = 7
 
 export function NeedsReply() {
-  const { queue, setQueue, toast, openMail } = useStore()
+  const { queue, setQueue, toast, openMail, problem, preview, unsent, setUnsent, retry, retrying } = useStore()
   const [picked, setPicked] = useState(queue[0])
-  const [answered, setAnswered] = useState(5)
+  const [answered, setAnswered] = useKept('answered', 5)
   const [all, setAll] = useState(false)
   const [style, setStyle] = useState<Style | null>(null)
   const [edit, setEdit] = useState<string | null>(null)
@@ -32,10 +34,15 @@ export function NeedsReply() {
   const now = items.find((w) => w.id === picked) ?? items[0]
   const card = useRef<HTMLElement>(null)
   useSwapFade(card, now?.id)
-  if (!now) return <AllDone />
+  const stuck = !!now && now.id in unsent
+  // The preview starts with the first reply already refused.
+  useEffect(() => {
+    if (problem === 'sendFailed' && items[0]) setUnsent((u) => (Object.keys(u).length ? u : { [items[0].id]: compose(items[0], null).join('\n\n') }))
+  }, [problem])
+  if (!now || preview === 'empty') return <AllDone />
 
   const from = person(now.from)
-  const lines = compose(now, style)
+  const lines = stuck && edit === null && !style ? unsent[now.id].split(/\n{2,}/) : compose(now, style)
   const words = (edit ?? lines.join(' ')).trim().split(/\s+/).length
   const long = items.filter((w) => w.tone === 'red').length
   const shown = all ? items : items.slice(0, PAGE)
@@ -46,8 +53,20 @@ export function NeedsReply() {
     const at = queue.indexOf(now.id)
     setQueue((q) => q.filter((id) => id !== now.id))
     pick(queue[at + 1] ?? queue[at - 1])
-    if (counts) setAnswered((n) => n + 1)
-    toast(note, () => { setQueue(() => before); pick(now.id); if (counts) setAnswered((n) => n - 1) })
+    if (counts) setAnswered(answered + 1)
+    toast(note, () => { setQueue(() => before); pick(now.id); if (counts) setAnswered(answered) })
+  }
+
+  const send = () => {
+    if (problem === 'offline' || problem === 'sendFailed') {
+      setUnsent((u) => ({ ...u, [now.id]: edit ?? lines.join('\n\n') }))
+      setEdit(null)
+      setStyle(null)
+      if (stuck) retry()
+      return
+    }
+    setUnsent(({ [now.id]: _, ...rest }) => rest)
+    finish(`Sent to ${from.name}`, true)
   }
 
   return (
@@ -73,7 +92,7 @@ export function NeedsReply() {
                   <span className="row" style={{ gap: 10 }}>
                     <Avatar id={w.from} />
                     <span className="grow"><span className="t-strong" style={{ display: 'block' }}>{person(w.from).name}</span><span className="t-small c-soft cut" style={{ display: 'block' }}>{w.subject}</span></span>
-                    <Tag tone={w.tone}>{w.wait}</Tag>
+                    {w.id in unsent ? <Tag tone="red">Not sent</Tag> : <Tag tone={w.tone}>{w.wait}</Tag>}
                   </span>
                   <Lane data={w.lane} index={i} />
                 </button>
@@ -94,17 +113,18 @@ export function NeedsReply() {
           </div>
           <p className="t-reading">“{now.quote}”</p>
           <dl className="context t-small">{now.context.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          <div className="voice">
+          <div className={`voice ${stuck ? 'is-failed' : ''}`}>
             <div className="row t-small"><Icon name="sparkles" className="c-violet" /><h3 className="grow t-small c-violet">Draft in your voice</h3><span className="c-faint">{words} words</span></div>
             {edit === null
               ? lines.map((l, i) => <p key={i} className="t-reading">{l}</p>)
               : <textarea autoFocus className="t-reading" aria-label="Draft" value={edit} onChange={(e) => setEdit(e.target.value)} />}
-            <div className="row push" role="group" aria-label="Change the tone">
+            {stuck && <div className="push"><InlineError title="Not sent. The connection dropped.">Your reply is saved. Relay will send it when you’re back online.</InlineError></div>}
+            <div className={`row ${stuck ? '' : 'push'}`} role="group" aria-label="Change the tone">
               {styles.map((s) => <button key={s} type="button" aria-pressed={s === style} className={`tag ${s === style ? 'tone-violet' : 'tone-neutral'}`} onClick={() => { setStyle(s === style ? null : s); setEdit(null) }}>{s}</button>)}
             </div>
           </div>
           <div className="row" style={{ flexWrap: 'wrap' }}>
-            <Button kind="primary" icon="send" onClick={() => finish(`Sent to ${from.name}`, true)}>{items.length > 1 ? 'Send and open next' : 'Send'}</Button>
+            <Button kind="primary" icon={stuck ? 'refresh' : 'send'} disabled={retrying} onClick={send}>{stuck ? retrying ? 'Trying…' : 'Try again' : items.length > 1 ? 'Send and open next' : 'Send'}</Button>
             <Button onClick={() => setEdit(edit === null ? lines.join('\n\n') : null)}>{edit === null ? 'Edit draft' : 'Discard edits'}</Button>
             <span className="grow" />
             <Button kind="quiet" icon="alarm-clock" onClick={() => finish('Snoozed until tomorrow, 09:00', false)}>Snooze</Button>

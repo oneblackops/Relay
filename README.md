@@ -9,9 +9,28 @@ The Relay email dashboard, built from the Figma section "Relay — email dashboa
 
 `npm run build` writes the production version to `dist/`.
 
+The dashboard opens at `#/overview`. The landing page is at `#/welcome`, and `#/welcome/pricing` opens it at that section.
+
+## See the error and empty states
+
+Add `?state=` to a screen's address:
+
+| Screen | States |
+| --- | --- |
+| `#/overview` | `slow`, `offline`, `cardFailed`, `signedOut`, `serviceDown`, `first-day`, `no-notifications` |
+| `#/smart-inbox` | `cardFailed`, `empty` |
+| `#/needs-reply` | `sendFailed`, `empty` |
+| `#/newsletter` | `backgroundFailed`, `empty` |
+| `#/new-email`, `#/settings` | `fieldError` |
+| `#/important`, `#/follow-ups`, `#/all-emails`, `#/sent`, `#/drafts`, `#/snoozed`, `#/archive`, `#/spam`, `#/trash`, `#/insights` | `empty` |
+
+For example, `#/overview?state=offline`. Going offline for real, a mistyped address and a file over 25 MB show the same messages without it.
+
 ## Where things are
 
 - `src/screens` has one file per screen, and `src/data` has the sample mail.
+- `src/landing` has the landing page. Its words, prices and questions are in `content.ts`.
+- `src/components/Errors.tsx` and `src/components/Empty.tsx` have the error and empty messages.
 - `src/styles/tokens.css` has the Figma colours for light and dark.
 - `src/data/rewrites.ts` has the canned writing suggestions. Replace it to connect a real model.
 - `src/motion.ts` and `src/styles/motion.css` have the motion.

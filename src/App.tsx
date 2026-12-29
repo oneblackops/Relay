@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { useStore, type Route } from './store'
+import { useStore, type AppRoute } from './store'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
+import { ProblemPage } from './components/Errors'
 import { useKeys } from './keys'
 import { useListMotion } from './motion'
 import { Overview } from './screens/Overview'
@@ -22,7 +23,7 @@ import { Help } from './screens/Help'
 import { Settings } from './screens/Settings'
 import { NewEmail } from './screens/NewEmail'
 
-const screens: Record<Route, { title: string; view: ComponentType }> = {
+const screens: Record<AppRoute, { title: string; view: ComponentType }> = {
   overview: { title: 'Overview', view: Overview },
   'smart-inbox': { title: 'Smart inbox', view: SmartInbox },
   important: { title: 'Important', view: Important },
@@ -42,16 +43,22 @@ const screens: Record<Route, { title: string; view: ComponentType }> = {
   'new-email': { title: 'New email', view: NewEmail },
 }
 
+/** These still work when Relay cannot reach your mail. */
+const always: AppRoute[] = ['help', 'settings']
+
 export function App() {
-  const { route, compose, composeStart } = useStore()
+  const { route: at, compose, composeStart, problem, preview } = useStore()
+  const route = at as AppRoute
   const [collapsed, setCollapsed] = useState(false)
   const [open, setOpen] = useState(false)
   const { title, view: View } = screens[route]
 
+  const blocked = (problem === 'signedOut' || problem === 'serviceDown') && !always.includes(route) ? problem : null
+
   const sheet = useRef<HTMLElement>(null)
   useListMotion(sheet)
   // Charts draw the first time a screen opens. After that they are just there.
-  const [seen, setSeen] = useState<ReadonlySet<Route>>(new Set())
+  const [seen, setSeen] = useState<ReadonlySet<AppRoute>>(new Set())
   useEffect(() => {
     const t = setTimeout(() => setSeen((s) => new Set(s).add(route)), 1600)
     return () => clearTimeout(t)
@@ -68,7 +75,9 @@ export function App() {
       <main ref={sheet} className="sheet" data-first={seen.has(route) ? undefined : ''}>
         <TopBar title={title} onMenu={() => setOpen(true)} />
         {/* Undo can reopen the composer with other text, so it starts again when that changes. */}
-        <View key={route === 'new-email' ? `new-${composeStart?.draftId}-${composeStart?.body.length}` : route} />
+        {blocked
+          ? <ProblemPage key={blocked} kind={blocked} />
+          : <View key={route === 'new-email' ? `new-${composeStart?.draftId}-${composeStart?.body.length}-${preview}` : `${route}-${preview}`} />}
       </main>
     </div>
   )

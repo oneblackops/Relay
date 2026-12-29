@@ -8,6 +8,7 @@ export type IconName =
   | 'alarm-clock' | 'archive' | 'shield-alert' | 'trash' | 'chart' | 'help' | 'settings' | 'search' | 'bell' | 'plus'
   | 'panel' | 'right' | 'down' | 'x' | 'check' | 'more' | 'clip' | 'sparkles' | 'up' | 'dn' | 'arrow-up' | 'forward'
   | 'undo' | 'calendar' | 'user-minus' | 'tag' | 'filter' | 'download' | 'shield-check'
+  | 'wifi-off' | 'alert' | 'refresh' | 'unplug' | 'loader'
 
 /** The exported Figma icon, used as a mask so it takes the text colour in both themes. */
 export function Icon({ name, size, className = '' }: { name: IconName; size?: number; className?: string }) {
@@ -113,9 +114,9 @@ export function Segments<T extends string>({ options, value, onChange, label }: 
   )
 }
 
-export function Pick<T extends string>({ options, value, onChange, label, icon }: { icon?: IconName; options: readonly T[]; value: T; onChange: (v: T) => void; label: string }) {
+export function Pick<T extends string>({ options, value, onChange, label, icon, on }: { icon?: IconName; /** Marks a filter that is narrowing the list. */ on?: boolean; options: readonly T[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <span className={icon ? 'pick is-boxed' : 'pick'}>
+    <span className={`pick ${icon ? 'is-boxed' : ''} ${on ? 'is-on' : ''}`}>
       {icon && <Icon name={icon} />}
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
         {options.map((o) => <option key={o}>{o}</option>)}

@@ -3,12 +3,11 @@ import { useStore } from '../store'
 import { person } from '../data/people'
 import { resume, type Draft } from '../data/drafts'
 import { sent, sentMail } from '../data/sent'
+import { Empty } from '../components/Empty'
 import { Button, Icon, IconButton, Tag } from '../components/ui'
 
-const words = ['No', '1 unfinished draft']
-
 export function Drafts() {
-  const { drafts, setDrafts, compose, toast } = useStore()
+  const { drafts, setDrafts, compose, toast, failed, problem, preview } = useStore()
   const finish = (d: Draft) => compose(resume(d))
 
   const drop = (d: Draft, text: string, undo?: () => void) => {
@@ -16,15 +15,26 @@ export function Drafts() {
     toast(text, () => { setDrafts(drafts); undo?.() })
   }
   const send = (d: Draft) => {
+    if (problem === 'offline') { failed(`Couldn’t send to ${person(d.to!).name}. The draft is still here`, () => finish(d)); return }
     const before = read('sent', sent)
     keep('sent', [sentMail(`sent-${d.id}`, 'Today', d.to!, d.subject, d.body, 'Not opened', 'Now'), ...before])
     drop(d, `Sent to ${person(d.to!).name}`, () => keep('sent', before))
   }
 
+  if (!drafts.length || preview === 'empty') {
+    return (
+      <div className="content">
+        <Empty level="h1" name="drafts" title="No unfinished drafts" actions={<><Button kind="primary" icon="file-pen" onClick={() => compose()}>Write an email</Button><Button icon="sparkles" onClick={() => compose({ assistant: true })}>Write with AI</Button></>}>
+          Relay saves as you type. If you stop halfway, the email waits for you here.
+        </Empty>
+      </div>
+    )
+  }
+
   return (
     <div className="content">
       <div className="intro">
-        <div className="grow"><h1 className="t-title">{drafts.length === 1 ? words[1] : `${drafts.length || words[0]} unfinished drafts`}</h1><p>Relay shows what each one still needs before it can go.</p></div>
+        <div className="grow"><h1 className="t-title">{drafts.length} unfinished {drafts.length === 1 ? 'draft' : 'drafts'}</h1><p>Relay shows what each one still needs before it can go.</p></div>
         <Button icon="sparkles" onClick={() => compose({ assistant: true })}>Write with AI</Button>
       </div>
       <div className="drafts fill">

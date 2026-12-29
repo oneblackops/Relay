@@ -4,7 +4,8 @@ import { useStore } from '../store'
 import { moveTo } from '../data/boxes'
 import { sent } from '../data/sent'
 import { BulkBar, flip, MailList } from '../components/MailList'
-import { Segments } from '../components/ui'
+import { Empty } from '../components/Empty'
+import { Button, Segments } from '../components/ui'
 
 const views = ['All', 'No answer', 'Bounced'] as const
 const stats: [string, string, string][] = [
@@ -13,7 +14,7 @@ const stats: [string, string, string][] = [
 ]
 
 export function Sent() {
-  const { toast } = useStore()
+  const { toast, compose, preview } = useStore()
   const [mails, setMails] = useKept('sent', sent)
   const [view, setView] = useState<(typeof views)[number]>('All')
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -25,6 +26,16 @@ export function Sent() {
     setMails(mails.filter((m) => !selected.has(m.id)))
     setSelected(new Set())
     toast(`${verb} ${selected.size} sent`, () => { undo(); setMails(before) })
+  }
+
+  if (!mails.length || preview === 'empty') {
+    return (
+      <div className="content">
+        <Empty level="h1" name="sent" title="You haven’t sent anything yet" actions={<Button kind="primary" icon="file-pen" onClick={() => compose()}>Write an email</Button>}>
+          Once you do, you’ll see here what was opened and what was answered.
+        </Empty>
+      </div>
+    )
   }
 
   return (
@@ -41,7 +52,7 @@ export function Sent() {
       <section className="panel list fill" aria-label="Sent mail">
         {shown.length
           ? <MailList mails={shown} selected={selected} onSelect={(id) => setSelected(flip(selected, id))} />
-          : <div className="empty"><h2 className="t-heading">Nothing here</h2><p>No sent mail matches this view.</p></div>}
+          : <Empty name="no-match" title={view === 'Bounced' ? 'Nothing bounced' : 'Everyone has answered'} actions={<Button onClick={() => setView('All')}>Show all sent</Button>}>{view === 'Bounced' ? 'Every email you sent this week arrived.' : 'No email you sent this week is still waiting.'}</Empty>}
         {selected.size > 0 && <BulkBar count={selected.size} actions={[{ label: 'Archive', icon: 'archive', run: () => remove('Archived', 'archive') }, { label: 'Delete', icon: 'trash', run: () => remove('Deleted', 'trash') }]} />}
       </section>
     </div>

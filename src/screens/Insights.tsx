@@ -4,12 +4,13 @@ import { useKept } from '../kept'
 import { person } from '../data/people'
 import { clock, hours, reports, spans, weekdays, type Bar, type Span } from '../data/insights'
 import type { Category } from '../data/overview'
+import { Empty } from '../components/Empty'
 import { Avatar, Badge, Button, Segments, Tag } from '../components/ui'
 
 const LONGEST = 480
 
 export function Insights() {
-  const { go, toast, queue } = useStore()
+  const { go, toast, queue, preview } = useStore()
   const [span, setSpan] = useState<Span>('Week')
   const [booked, setBooked] = useKept('friday-booked', false)
   const r = reports[span]
@@ -36,6 +37,16 @@ export function Insights() {
       run: () => { setBooked(!booked); toast(booked ? 'Friday morning is free again' : 'Friday 9:00 to 11:00 booked') },
     },
   ] as const
+
+  if (preview === 'empty') {
+    return (
+      <div className="content">
+        <Empty level="h1" name="insights" title="Insights start after 7 days" actions={<Button kind="primary" icon="clock" onClick={() => go('settings')}>Set a reply goal</Button>}>
+          Relay has 3 days of email so far. It needs a full week to spot your habits.
+        </Empty>
+      </div>
+    )
+  }
 
   return (
     <div className="content">

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useKept } from '../kept'
 import { useStore } from '../store'
 import { person, type PersonId } from '../data/people'
 import { flip, MailList, type Mail } from '../components/MailList'
+import { Empty } from '../components/Empty'
 import { Avatar, Button, Icon, Toggle } from '../components/ui'
 
 type Rule = 'Deadlines' | 'Money and contracts' | 'Key people' | 'Calendar changes' | 'Shipping updates'
@@ -29,14 +30,15 @@ const rules: [Rule, string][] = [
 ]
 
 export function Important() {
-  const { toast } = useStore()
+  const { toast, preview } = useStore()
+  const rulesCard = useRef<HTMLElement>(null)
   const [mails, setMails] = useKept('important', seed)
   const [on, setOn] = useKept<Set<string>>('rules', new Set(['Deadlines', 'Money and contracts', 'Key people', 'Calendar changes']))
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [stars, setStars] = useKept<Set<string>>('key-people', new Set(['jane', 'james', 'samantha', 'sarah']))
   const [editing, setEditing] = useState(false)
 
-  const shown = mails.filter((m) => on.has(m.rule) && (m.rule !== 'Key people' || stars.has(m.from)))
+  const shown = preview === 'empty' ? [] : mails.filter((m) => on.has(m.rule) && (m.rule !== 'Key people' || stars.has(m.from)))
   const candidates: PersonId[] = editing ? ['jane', 'james', 'samantha', 'sarah', 'ada', 'efe', 'halima'] : ([...stars] as PersonId[])
   const targets = selected.size ? selected : new Set(shown.map((m) => m.id))
   const unread = shown.some((m) => m.unread && targets.has(m.id))
@@ -44,22 +46,31 @@ export function Important() {
   return (
     <div className="content">
       <div className="intro">
-        <div className="grow"><h1 className="t-title">Important</h1><p>{shown.length} {shown.length === 1 ? 'email' : 'emails'} this week that Relay thinks you should not miss.</p></div>
-        <Button icon="check" disabled={!unread} onClick={() => {
+        <div className="grow"><h1 className="t-title">Important</h1><p>{shown.length ? `${shown.length} ${shown.length === 1 ? 'email' : 'emails'} this week that Relay thinks you should not miss.` : 'Deadlines, money and key people, picked out for you.'}</p></div>
+        {shown.length > 0 && <Button icon="check" disabled={!unread} onClick={() => {
           const before = mails
           setMails(mails.map((m) => (targets.has(m.id) ? { ...m, unread: false } : m)))
           setSelected(new Set())
           toast(selected.size ? `Marked ${selected.size} read` : 'All marked read', () => setMails(before))
-        }}>{selected.size ? `Mark ${selected.size} read` : 'Mark all read'}</Button>
+        }}>{selected.size ? `Mark ${selected.size} read` : 'Mark all read'}</Button>}
       </div>
-      <div className="columns" style={{ alignItems: 'flex-start' }}>
-        <section className="panel grow important-list" aria-label="Important mail">
+      <div className={`columns ${shown.length ? '' : 'fill'}`} style={{ alignItems: shown.length ? 'flex-start' : 'stretch' }}>
+        <section className={`panel grow important-list ${shown.length ? '' : 'list'}`} aria-label="Important mail">
           {shown.length
             ? <MailList mails={shown} selected={selected} onSelect={(id) => setSelected(flip(selected, id))} onOpen={(m) => setMails(mails.map((x) => (x.id === m.id ? { ...x, unread: false } : x)))} />
-            : <div className="empty"><h2 className="t-heading">Nothing matches your rules</h2><p>Turn on a rule to bring mail back here.</p></div>}
+            : (
+              <Empty name="important" title="Nothing important this week" actions={<Button icon="settings" onClick={() => {
+                // Straight to the first rule that is off, or the first rule.
+                const card = rulesCard.current!
+                card.scrollIntoView({ block: 'nearest' })
+                ;(card.querySelector<HTMLElement>('[aria-checked="false"]') ?? card.querySelector<HTMLElement>('[role="switch"]'))?.focus({ focusVisible: true } as FocusOptions)
+              }}>Edit rules</Button>}>
+                Relay flags email using the rules on the right. Turn on more rules to catch more.
+              </Empty>
+            )}
         </section>
         <div className="stack rail" style={{ gap: 16 }}>
-          <section className="card" style={{ gap: 12 }}>
+          <section ref={rulesCard} className="card" style={{ gap: 12 }}>
             <div className="card-head"><h2 className="t-heading">Why mail lands here</h2></div>
             <ul className="ruled">
               {rules.map(([name, note]) => (

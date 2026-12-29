@@ -1,8 +1,10 @@
-import { useKept } from '../kept'
+import { useEffect, useRef, useState } from 'react'
+import { read, useKept } from '../kept'
 import { useStore } from '../store'
 import { person, type PersonId } from '../data/people'
 import { Avatar, Button, Icon, Tag } from '../components/ui'
 import { flip } from '../components/MailList'
+import { Empty } from '../components/Empty'
 
 type Issue = { id: string; from: PersonId; day: string; title: string; cover: [left: number, top: number] }
 
@@ -29,7 +31,7 @@ const subs: Sub[] = [
 ]
 
 export function Newsletter() {
-  const { toast, openMail, go } = useStore()
+  const { toast, failed, openMail, go, problem, preview } = useStore()
   const [left, setLeft] = useKept('subs', subs)
   const [seen, setSeen] = useKept<Set<string>>('issues-read', new Set())
   const [archived, setArchived] = useKept('news-archived', false)
@@ -37,10 +39,32 @@ export function Newsletter() {
   const rare = left.filter((s) => s.opened < 20)
   const unread = issues.filter((i) => !seen.has(i.id))
 
-  const leave = (gone: Sub[]) => {
-    const before = left
+  // Try again can be pressed much later, so it looks at the connection as it is then.
+  const trouble = useRef(problem)
+  trouble.current = problem
+  const [stuck, setStuck] = useState<PersonId[]>([])
+  const names = (gone: Sub[]) => (gone.length > 1 ? `${gone.length} newsletters` : person(gone[0].id).name)
+  const refuse = (gone: Sub[]) => { setStuck(gone.map((s) => s.id)); failed(`Couldn’t unsubscribe from ${names(gone)}`, () => leave(gone, true)) }
+  // The preview starts with one that has already failed.
+  useEffect(() => { if (problem === 'backgroundFailed') refuse([subs[0]]) }, [])
+
+  const leave = (gone: Sub[], again?: boolean) => {
+    if (trouble.current === 'offline' || (trouble.current === 'backgroundFailed' && !again)) return refuse(gone)
+    const before = read<Sub[]>('subs', subs)
+    setStuck([])
     setLeft(before.filter((s) => !gone.includes(s)))
-    toast(gone.length > 1 ? `Unsubscribed from ${gone.length} newsletters` : `Unsubscribed from ${person(gone[0].id).name}`, () => setLeft(before))
+    const fewer = gone.reduce((n, s) => n + s.weekly, 0)
+    toast(`Unsubscribed from ${names(gone)}. That’s ${fewer} fewer emails a week`, () => setLeft(before), 10_000)
+  }
+
+  if (preview === 'empty' || (!left.length && !unread.length)) {
+    return (
+      <div className="content">
+        <Empty level="h1" name="newsletter" title="No newsletters yet" actions={<Button onClick={() => go('help')}>See what counts as a newsletter</Button>}>
+          Relay moves newsletters here as they arrive, then gives you one short digest a week.
+        </Empty>
+      </div>
+    )
   }
 
   return (
@@ -91,7 +115,7 @@ export function Newsletter() {
               <li key={s.id}>
                 <Avatar id={s.id} size={30} />
                 <div className="grow stack" style={{ gap: 5 }}>
-                  <div className="row"><span className="grow t-small">{person(s.id).name}</span><span className="t-caption c-faint">{s.opened}% opened</span></div>
+                  <div className="row"><span className="grow t-small">{person(s.id).name}</span>{stuck.includes(s.id) ? <span className="t-caption c-red">Still subscribed</span> : <span className="t-caption c-faint">{s.opened}% opened</span>}</div>
                   <div className="row"><span className="open-rate"><i style={{ width: `${Math.max(s.opened, 3.3)}%`, background: s.opened < 20 ? 'var(--red-text)' : s.opened < 60 ? 'var(--yellow)' : 'var(--green)' }} /></span><span className="t-caption c-faint">{s.weekly} a week</span></div>
                 </div>
                 {s.opened < 20 && <Button aria-label={`Unsubscribe from ${person(s.id).name}`} onClick={() => leave([s])}>Unsubscribe</Button>}

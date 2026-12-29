@@ -2,21 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import { moveTo } from '../data/boxes'
 import { useStore } from '../store'
 import { useKeys } from '../keys'
+import { Empty } from '../components/Empty'
+import { CardError, InlineError } from '../components/Errors'
 import { person } from '../data/people'
-import type { Group, Thread } from '../data/threads'
+import { replied, type Group, type Thread } from '../data/threads'
 import { Avatar, Button, Check, Icon, IconButton, Lane, LaneLegend, MoreMenu, Tag } from '../components/ui'
 
-const groups: { name: Group; color: string; total: number }[] = [
-  { name: 'Your turn', color: 'var(--yellow)', total: 18 },
-  { name: 'Waiting on them', color: 'var(--violet)', total: 4 },
-  { name: 'Good to know', color: 'var(--track)', total: 14 },
+const groups: { name: Group; color: string; total: number; none: string }[] = [
+  { name: 'Your turn', color: 'var(--yellow)', total: 18, none: 'No one is waiting on you' },
+  { name: 'Waiting on them', color: 'var(--violet)', total: 4, none: 'You’re not waiting on anyone' },
+  { name: 'Good to know', color: 'var(--track)', total: 14, none: 'Updates and receipts land here' },
 ]
 const seeded: Record<Group, number> = { 'Your turn': 4, 'Waiting on them': 2, 'Good to know': 2 }
 const groupTone = { 'Your turn': 'paper', 'Waiting on them': 'violet', 'Good to know': 'neutral' } as const
 const countWords = (s: string) => s.trim().split(/\s+/).length
 
 export function SmartInbox() {
-  const { threads, setThreads, threadId, setThreadId, toast, setQueue, compose } = useStore()
+  const { threads: all, setThreads, threadId, setThreadId, toast, setQueue, compose, preview, problem, unsent, setUnsent, retry, retrying, go } = useStore()
+  const threads = preview === 'empty' ? [] : all
   const [reading, setReading] = useState(false)
   const [reply, setReply] = useState<Record<string, string>>({})
   const [files, setFiles] = useState<Record<string, string>>({})
@@ -37,11 +40,26 @@ export function SmartInbox() {
   })
 
   if (!thread) {
-    return <div className="content"><div className="empty"><h2 className="t-title">Your inbox is clear</h2><p>New mail will show up here.</p></div></div>
+    return (
+      <div className="content flush inbox is-clear">
+        <div className="inbox-list">
+          {groups.map((g) => (
+            <section key={g.name}>
+              <h2 className="row t-small"><i className="dot8" style={{ background: g.color }} /><span className="grow">{g.name}</span><span className="c-faint">0</span></h2>
+              <p className="group-note t-small c-faint">{g.none}</p>
+            </section>
+          ))}
+        </div>
+        <Empty name="caught-up" title="You’re all caught up" actions={<><Button icon="newspaper" onClick={() => go('newsletter')}>Clear newsletters</Button><Button icon="file-pen" onClick={() => compose()}>Write an email</Button></>}>
+          New email shows up here, sorted by whose turn it is.
+        </Empty>
+      </div>
+    )
   }
 
   const first = person(thread.from).name.split(' ')[0]
-  const text = reply[thread.id] ?? ''
+  const text = reply[thread.id] ?? unsent[thread.id] ?? ''
+  const stuck = thread.id in unsent
   const write = (s: string) => { setReply({ ...reply, [thread.id]: s }); box.current?.focus() }
 
   const remove = (done: string, box?: 'archive' | 'trash' | 'snoozed') => {
@@ -56,12 +74,10 @@ export function SmartInbox() {
 
   const send = (snooze: boolean) => {
     if (!text.trim()) { box.current?.focus(); return }
+    if (problem === 'offline') { setUnsent((u) => ({ ...u, [thread.id]: text })); if (stuck) retry(); return }
     const before = threads
-    setThreads((all) => all.map((t) => t.id !== thread.id ? t : {
-      ...t, group: 'Waiting on them', time: 'Now', snippet: text, state: `With ${first} since just now`, total: t.total + 1,
-      lane: t.lane && [...t.lane.slice(0, -1), ['you', t.lane.at(-1)![1] - 8], ['on-them', 8]],
-      messages: [...t.messages, { from: 'you', at: 'Just now', body: text.split(/\n+/) }],
-    }))
+    setThreads((now) => replied(now, thread.id, text))
+    setUnsent(({ [thread.id]: _, ...rest }) => rest)
     setPassed(thread.id)
     setQueue((q) => q.filter((id) => id !== thread.id))
     setReply({ ...reply, [thread.id]: '' })
@@ -79,10 +95,10 @@ export function SmartInbox() {
       <div className="inbox-list">
         {groups.map((g) => {
           const inGroup = threads.filter((t) => t.group === g.name)
-          if (!inGroup.length) return null
           return (
             <section key={g.name}>
-              <h2 className="row t-small"><i className="dot8" style={{ background: g.color }} /><span className="grow">{g.name}</span><span className="c-faint">{g.total + inGroup.length - seeded[g.name]}</span></h2>
+              <h2 className="row t-small"><i className="dot8" style={{ background: g.color }} /><span className="grow">{g.name}</span><span className="c-faint">{inGroup.length && g.total + inGroup.length - seeded[g.name]}</span></h2>
+              {!inGroup.length && <p className="group-note t-small c-faint">{g.none}</p>}
               <ul>
                 {inGroup.map((t) => (
                   <li key={t.id}>
@@ -145,12 +161,13 @@ export function SmartInbox() {
           </button>
         )}
 
-        <form className="reply push" onSubmit={(e) => { e.preventDefault(); send(false) }}>
-          <textarea ref={box} rows={1} aria-label={`Reply to ${first}`} placeholder={`Reply to ${first}`} value={text} onChange={(e) => setReply({ ...reply, [thread.id]: e.target.value })}
+        {stuck && <InlineError title="Not sent. The connection dropped.">Your reply is saved. Relay will send it when you’re back online.</InlineError>}
+        <form className={`reply ${stuck ? '' : 'push'}`} onSubmit={(e) => { e.preventDefault(); send(false) }}>
+          <textarea ref={box} rows={1} aria-label={`Reply to ${first}`} placeholder={`Reply to ${first}`} value={text} onChange={(e) => { setReply({ ...reply, [thread.id]: e.target.value }); if (stuck) setUnsent((u) => ({ ...u, [thread.id]: e.target.value })) }}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(false) } }} />
           {files[thread.id] && <p className="row t-small c-soft"><Icon name="clip" />{files[thread.id]}<button type="button" className="bare-btn" aria-label="Remove file" onClick={() => setFiles({ ...files, [thread.id]: '' })}><Icon name="x" size={14} /></button></p>}
           <div className="row">
-            <Button kind="primary" icon="send" type="submit">Send</Button>
+            <Button kind="primary" icon={stuck ? 'refresh' : 'send'} type="submit" disabled={retrying}>{stuck ? retrying ? 'Trying…' : 'Try again' : 'Send'}</Button>
             <Button onClick={() => send(true)}>Send and snooze</Button>
             <span className="grow" />
             <input ref={picker} type="file" hidden onChange={(e) => setFiles({ ...files, [thread.id]: e.target.files?.[0]?.name ?? '' })} />
@@ -166,7 +183,11 @@ export function SmartInbox() {
 }
 
 function Assistant({ thread, first, onUse }: { thread: Thread; first: string; onUse: (s: string) => void }) {
-  const { setThreads, toast } = useStore()
+  const { setThreads, toast, problem } = useStore()
+  const [down, setDown] = useState(problem === 'cardFailed')
+  const [trying, setTrying] = useState(false)
+  const offline = problem === 'offline'
+  const again = () => { setTrying(true); setTimeout(() => { setTrying(false); setDown(!navigator.onLine) }, 700) }
   const [version, setVersion] = useState<Record<number, number>>({})
   const [ask, setAsk] = useState('')
   const toggle = (i: number) => setThreads((all) => all.map((t) => t.id !== thread.id ? t : { ...t, tasks: t.tasks?.map((k, n) => (n === i ? { ...k, done: !k.done } : k)) }))
@@ -174,6 +195,11 @@ function Assistant({ thread, first, onUse }: { thread: Thread; first: string; on
   return (
     <aside className="assistant" aria-label="Assistant">
       <div className="row"><Icon name="sparkles" className="c-violet" /><h2 className="t-heading grow">Assistant</h2><Tag tone="blue">Beta</Tag></div>
+      {down || offline ? (
+        offline
+          ? <CardError icon="wifi-off" title="The assistant needs a connection">It’ll be back when you are online. You can still reply yourself.</CardError>
+          : <CardError title="Couldn’t write a draft" retrying={trying} onRetry={again}>The assistant isn’t answering. You can still reply yourself.</CardError>
+      ) : <>
       {thread.tasks && (
         <>
           <div className="stack" style={{ gap: 10 }}>
@@ -199,9 +225,10 @@ function Assistant({ thread, first, onUse }: { thread: Thread; first: string; on
           </section>
         )
       })}
+      </>}
       <form className="ask push" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) { toast('The assistant is not connected to an AI model yet'); setAsk('') } }}>
-        <input className="grow t-small" aria-label="Tell AI what to change" placeholder="Tell AI what to change" value={ask} onChange={(e) => setAsk(e.target.value)} />
-        <IconButton icon="arrow-up" label="Send to assistant" type="submit" />
+        <input className="grow t-small" disabled={down || offline} aria-label="Tell AI what to change" placeholder={down || offline ? 'Assistant is unavailable' : 'Tell AI what to change'} value={ask} onChange={(e) => setAsk(e.target.value)} />
+        <IconButton icon="arrow-up" label="Send to assistant" type="submit" disabled={down || offline} />
       </form>
     </aside>
   )

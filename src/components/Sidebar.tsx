@@ -2,15 +2,20 @@ import { useStore, type Route } from '../store'
 import { useSettings } from '../settings'
 import { Avatar, Icon, Mark, type IconName } from './ui'
 
+/** Counts that an empty preview takes away. */
+const cleared: Partial<Record<Route, Route[]>> = { 'smart-inbox': ['smart-inbox', 'needs-reply', 'follow-ups'], 'needs-reply': ['needs-reply'], 'follow-ups': ['follow-ups'], drafts: ['drafts'] }
+
 type Item = { to: Route; label: string; icon: IconName; count?: number }
 
 export function Sidebar({ collapsed, onCollapse, open, onNavigate }: { collapsed: boolean; onCollapse: () => void; open: boolean; onNavigate: () => void }) {
-  const { route, queue, dueFollowUps, drafts, go } = useStore()
+  const { route, queue, dueFollowUps, drafts, threads, go, problem, preview, since } = useStore()
+  const uncounted = problem === 'signedOut' || problem === 'serviceDown' || preview === 'first-day'
+  const hidden = preview === 'empty' ? cleared[route] ?? [] : []
   const me = useSettings() as { email: string }
   const groups: Item[][] = [
     [
       { to: 'overview', label: 'Overview', icon: 'mail-open' },
-      { to: 'smart-inbox', label: 'Smart inbox', icon: 'inbox', count: 36 },
+      { to: 'smart-inbox', label: 'Smart inbox', icon: 'inbox', count: threads.length && 36 },
     ],
     [
       { to: 'important', label: 'Important', icon: 'star' },
@@ -58,7 +63,7 @@ export function Sidebar({ collapsed, onCollapse, open, onNavigate }: { collapsed
                 <a href={`#/${it.to}`} aria-current={route === it.to ? 'page' : undefined} title={collapsed ? it.label : undefined} aria-label={it.label} onClick={onNavigate}>
                   <Icon name={it.icon} />
                   <span className="label grow">{it.label}</span>
-                  {!!it.count && <span className="count">{it.count}</span>}
+                  {!!it.count && !uncounted && !hidden.includes(it.to) && <span className="count">{it.count}</span>}
                 </a>
               </li>
             ))}
@@ -69,7 +74,7 @@ export function Sidebar({ collapsed, onCollapse, open, onNavigate }: { collapsed
         <Avatar id="joshua" />
         <span className="label grow t-caption">
           <span className="cut" style={{ display: 'block' }}>{me.email}</span>
-          <span className="c-faint" style={{ display: 'block' }}>Premium plan</span>
+          <span className="c-faint" style={{ display: 'block' }}>{problem === 'offline' ? `Offline since ${since}` : 'Premium plan'}</span>
         </span>
       </button>
     </aside>

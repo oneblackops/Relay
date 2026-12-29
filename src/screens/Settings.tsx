@@ -1,27 +1,34 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useStore, type Theme } from '../store'
+import { addressProblem } from '../data/people'
+import { FieldError } from '../components/Errors'
 import { useKept } from '../kept'
 import { rows, saveSettings, sections, useSettings, type Row, type Values } from '../settings'
 import { Button, Icon, Segments, Toggle } from '../components/ui'
 
 const themes: Theme[] = ['Light', 'Dark', 'Auto']
-const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const problem = (r: Row, v: string | boolean) => {
   if (r.kind !== 'text') return
   if (!String(v).trim()) return `Enter ${r.type === 'email' ? 'an email address' : 'a name'}`
-  if (r.type === 'email' && !validEmail.test(String(v))) return 'Use an address like name@example.com'
+  const wrong = r.type === 'email' && addressProblem(String(v).trim())
+  if (wrong) return wrong === 'ending' ? 'Add the ending, such as .com' : 'Use an address like name@example.com'
 }
 
 export function Settings() {
-  const { theme, setTheme, rowHeight, setRowHeight, toast } = useStore()
+  const { theme, setTheme, rowHeight, setRowHeight, toast, problem: trouble } = useStore()
   const saved = useSettings()
   const [edits, setEdits] = useKept<Values>('settings-edits', {})
   const [name, setName] = useKept('settings-section', 'General')
   const [tried, setTried] = useState(false)
+  /** Fields you have left. They are checked then, not while you type. */
+  const [visited, setVisited] = useState<string[]>([])
+  // The preview starts with a half-typed address that was not saved.
+  useEffect(() => { if (trouble === 'fieldError') { setEdits({ email: 'joshuabest@coolmail' }); setName('General'); setTried(true) } }, [trouble])
   const section = sections.find((s) => s.name === name) ?? sections[0]
   const changed = rows.filter((r) => r.key in edits && edits[r.key] !== saved[r.key])
-  const wrong = changed.find((r) => problem(r, edits[r.key]))
+  const wrongs = changed.filter((r) => problem(r, edits[r.key]))
+  const wrong = wrongs.at(0)
 
   const set = (key: string, value: string | boolean) => setEdits({ ...edits, [key]: value })
   const save = (e: FormEvent) => {
@@ -34,9 +41,11 @@ export function Settings() {
     saveSettings({ ...saved, ...edits })
     setEdits({})
     setTried(false)
+    setVisited([])
     toast('Changes saved', () => saveSettings(saved))
   }
-  useEffect(() => { if (tried && wrong) document.getElementById(`set-${wrong.key}`)?.focus() }, [tried, wrong])
+  // Only when saving fails. After that, fixing one field must not pull focus to the next.
+  useEffect(() => { if (tried && wrong) document.getElementById(`set-${wrong.key}`)?.focus() }, [tried, name])
 
   return (
     <div className="content flush settings">
@@ -51,15 +60,21 @@ export function Settings() {
               {g.rows.map((r) => {
                 const value = edits[r.key] ?? saved[r.key]
                 const id = `set-${r.key}`
-                const error = tried ? problem(r, value) : undefined
+                const error = tried || visited.includes(r.key) ? problem(r, value) : undefined
                 return (
                   <div key={r.key} className="setting">
                     <div className="grow">
                       <label className="t-strong" htmlFor={id}>{r.label}</label>
-                      <p id={`${id}-about`} className={`t-small ${error ? 'c-red' : 'c-soft'}`}>{error ?? r.about}</p>
+                      <p id={`${id}-about`} className="t-small c-soft">{r.about}</p>
                     </div>
                     {r.kind === 'toggle' && <Toggle label={r.label} on={value as boolean} onChange={() => set(r.key, !value)} />}
-                    {r.kind === 'text' && <input id={id} className="control" type={r.type ?? 'text'} autoComplete="off" aria-invalid={!!error} aria-describedby={`${id}-about`} value={value as string} onChange={(e) => set(r.key, e.target.value)} />}
+                    {r.kind === 'text' && (
+                      <div className="control-stack">
+                        <input id={id} className="control" type={r.type ?? 'text'} autoComplete="off" aria-invalid={!!error} aria-describedby={error ? `${id}-error` : `${id}-about`} value={value as string}
+                          onChange={(e) => set(r.key, e.target.value)} onBlur={() => r.key in edits && setVisited([...visited, r.key])} />
+                        {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+                      </div>
+                    )}
                     {r.kind === 'pick' && (
                       <span className="control">
                         <select id={id} aria-describedby={`${id}-about`} value={value as string} onChange={(e) => set(r.key, e.target.value)}>{r.options.map((o) => <option key={o}>{o}</option>)}</select>
@@ -93,9 +108,9 @@ export function Settings() {
         </div>
         {changed.length > 0 && (
           <div className="save-bar">
-            <i className="dot8" style={{ background: 'var(--yellow)', borderRadius: 4 }} />
-            <span className="grow" role="status">{changed.length > 1 ? `You changed ${changed.length} settings` : `You changed ${changed[0].said ?? `“${changed[0].label}”`}`}</span>
-            <Button onClick={() => { setEdits({}); setTried(false) }}>Discard</Button>
+            {tried && wrongs.length ? <Icon name="alert" className="c-red" /> : <i className="dot8" style={{ background: 'var(--yellow)', borderRadius: 4 }} />}
+            <span className={`grow ${tried && wrongs.length ? 'c-red' : ''}`} role="status">{tried && wrongs.length ? `Not saved. ${wrongs.length} ${wrongs.length === 1 ? 'field needs' : 'fields need'} fixing.` : changed.length > 1 ? `You changed ${changed.length} settings` : `You changed ${changed[0].said ?? `“${changed[0].label}”`}`}</span>
+            <Button onClick={() => { setEdits({}); setTried(false); setVisited([]) }}>Discard</Button>
             <Button kind="primary" type="submit">Save changes</Button>
           </div>
         )}
