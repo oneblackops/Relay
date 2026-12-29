@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { person } from '../data/people'
 import { Avatar, Mark, Tag } from '../components/ui'
 import { phone } from './content'
+import screen from '../images/landing/screen.png'
 
 /** How far the page scrolls while the letter leaves the envelope. */
 const TRAVEL = 405
@@ -16,7 +17,7 @@ const scenes: Record<string, (drop: number) => Keyframe[]> = {
 }
 
 const links = [['Product', 'features'], ['How it works', 'how'], ['Pricing', 'pricing'], ['Questions', 'questions']] as const
-export const START = '#/overview?state=first-day'
+export const START = '#/overview'
 
 function Header() {
   const [open, setOpen] = useState(false)
@@ -36,11 +37,13 @@ function Header() {
   )
 }
 
+const art = import.meta.glob<string>('../images/landing/{flap,pocket}-*.svg', { eager: true, query: '?url', import: 'default' })
+
 const Art = ({ name, className }: { name: 'flap' | 'pocket'; className: string }) => (
   <picture className={className}>
-    <source media="(max-width: 599px)" srcSet={`/images/landing/${name}-390.svg`} />
-    <source media="(max-width: 1199px)" srcSet={`/images/landing/${name}-768.svg`} />
-    <img src={`/images/landing/${name}-1440.svg`} alt="" />
+    <source media="(max-width: 599px)" srcSet={art[`../images/landing/${name}-390.svg`]} />
+    <source media="(max-width: 1199px)" srcSet={art[`../images/landing/${name}-768.svg`]} />
+    <img src={art[`../images/landing/${name}-1440.svg`]} alt="" />
   </picture>
 )
 
@@ -93,13 +96,13 @@ export function Hero() {
           <p className="web-lead">Relay sorts your email by who needs to reply next, so clients, teammates and invoices never go quiet.</p>
           <div className="web-actions">
             <a href={START} className="web-btn is-primary">Start free</a>
-            <a href="#/welcome/how" className="web-btn">See how it works</a>
+            <a href={START} className="web-btn">See how it works</a>
           </div>
           <p className="t-small c-soft">Free for one inbox. No card needed.</p>
         </div>
         <div className="envelope-web" role="img" aria-label="Relay dashboard sliding out of an envelope">
           <Art name="flap" className="flap" />
-          <div className="letter-wide"><img src="/images/landing/screen.png" alt="" width={1020} height={725} /></div>
+          <div className="letter-wide"><img src={screen} alt="" width={1020} height={725} /></div>
           <div className="letter-phone letter-wide">
             <p className="row"><span className="t-title grow">Your turn</span><span className="web-count">18</span></p>
             {phone.map((p) => (

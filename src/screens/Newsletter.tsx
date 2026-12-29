@@ -5,6 +5,7 @@ import { person, type PersonId } from '../data/people'
 import { Avatar, Button, Icon, Tag } from '../components/ui'
 import { flip } from '../components/MailList'
 import { Empty } from '../components/Empty'
+import covers from '../images/covers.png'
 
 type Issue = { id: string; from: PersonId; day: string; title: string; cover: [left: number, top: number] }
 
@@ -97,7 +98,7 @@ export function Newsletter() {
               {unread.map((i) => (
                 <li key={i.id}>
                   <button type="button" className="card issue" onClick={() => { setSeen(flip(seen, i.id)); openMail(i.from, i.title, `This is the ${i.day} issue of ${person(i.from).name}.`, i.day) }}>
-                    <span className="cover"><img src="/images/covers.png" alt="" style={{ left: `${i.cover[0]}%`, top: `${i.cover[1]}%` }} /></span>
+                    <span className="cover"><img src={covers} alt="" style={{ left: `${i.cover[0]}%`, top: `${i.cover[1]}%` }} /></span>
                     <span className="stack" style={{ gap: 2 }}>
                       <span className="row t-caption"><span className="grow c-soft">{person(i.from).name}</span><span className="c-faint">{i.day}</span></span>
                       <span className="t-strong">{i.title}</span>

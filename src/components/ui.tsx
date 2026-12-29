@@ -1,5 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { person, type PersonId } from '../data/people'
+import portraits from '../images/portraits.png'
+import mark from '../images/relay-mark.svg'
+import markDark from '../images/relay-mark-dark.svg'
+
+/** Images are imported, not served from a public folder, so a missing one stops the build instead of leaving a gap. */
+const icons = import.meta.glob<string>('../images/icons/*.svg', { eager: true, query: '?url', import: 'default' })
 
 export type Tone = 'neutral' | 'red' | 'amber' | 'green' | 'blue' | 'violet' | 'paper'
 
@@ -12,7 +18,7 @@ export type IconName =
 
 /** The exported Figma icon, used as a mask so it takes the text colour in both themes. */
 export function Icon({ name, size, className = '' }: { name: IconName; size?: number; className?: string }) {
-  const style = { '--src': `url(/icons/${name}.svg)`, ...(size && { width: size, height: size }) } as CSSProperties
+  const style = { '--src': `url("${icons[`../images/icons/${name}.svg`]}")`, ...(size && { width: size, height: size }) } as CSSProperties
   return <span aria-hidden className={`icon ${className}`} style={style} />
 }
 
@@ -68,7 +74,7 @@ export function Avatar({ id, size = 32, tone }: { id: PersonId; size?: number; t
   const [col, row] = p.portrait
   return (
     <span aria-hidden className="avatar" style={box}>
-      <img alt="" src="/images/portraits.png" style={{ left: `${-9.52 - col * 119.05}%`, top: `${-5.71 - row * 119.05}%` }} />
+      <img alt="" src={portraits} style={{ left: `${-9.52 - col * 119.05}%`, top: `${-5.71 - row * 119.05}%` }} />
     </span>
   )
 }
@@ -169,8 +175,8 @@ export function Mark({ width }: { width: number }) {
   const size = { width, height: (width * 206) / 216 }
   return (
     <>
-      <img className="on-light" src="/images/relay-mark.svg" alt="" style={size} />
-      <img className="on-dark" src="/images/relay-mark-dark.svg" alt="" style={size} />
+      <img className="on-light" src={mark} alt="" style={size} />
+      <img className="on-dark" src={markDark} alt="" style={size} />
     </>
   )
 }

@@ -4,7 +4,7 @@ type Person = {
   name: string
   email: string
   initials: string
-  /** Column and row in public/images/portraits.png */
+  /** Column and row in src/images/portraits.png */
   portrait?: readonly [number, number]
   tone?: Tone
 }

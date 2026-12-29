@@ -5,6 +5,7 @@ import { person, type PersonId } from '../data/people'
 import { flip, MailList, type Mail } from '../components/MailList'
 import { Empty } from '../components/Empty'
 import { Avatar, Button, Icon, Toggle } from '../components/ui'
+import starFill from '../images/icons/star-fill.svg'
 
 type Rule = 'Deadlines' | 'Money and contracts' | 'Key people' | 'Calendar changes' | 'Shipping updates'
 
@@ -84,8 +85,8 @@ export function Important() {
               <div key={id} className="row t-small" style={{ gap: 10 }}>
                 <Avatar id={id} size={28} /><span className="grow">{person(id).name}</span>
                 {editing
-                  ? <button type="button" className="bare-btn" aria-pressed={stars.has(id)} aria-label={`Key person: ${person(id).name}`} onClick={() => setStars(flip(stars, id))}>{stars.has(id) ? <img src="/icons/star-fill.svg" alt="" width={14} height={14} /> : <Icon name="star" size={14} className="c-faint" />}</button>
-                  : <img src="/icons/star-fill.svg" alt="" width={14} height={14} />}
+                  ? <button type="button" className="bare-btn" aria-pressed={stars.has(id)} aria-label={`Key person: ${person(id).name}`} onClick={() => setStars(flip(stars, id))}>{stars.has(id) ? <img src={starFill} alt="" width={14} height={14} /> : <Icon name="star" size={14} className="c-faint" />}</button>
+                  : <img src={starFill} alt="" width={14} height={14} />}
               </div>
             ))}
             {!candidates.length && <p className="t-small c-soft">Nobody yet. Choose Edit to add someone.</p>}

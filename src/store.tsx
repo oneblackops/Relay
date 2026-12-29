@@ -81,7 +81,7 @@ const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', mi
 
 const readRoute = (): Route => {
   const r = location.hash.slice(2).split(/[/?]/)[0] as Route
-  return routes.includes(r) ? r : 'overview'
+  return routes.includes(r) ? r : 'welcome'
 }
 
 function useSaved<T extends string>(key: string, initial: T) {

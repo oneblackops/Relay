@@ -52,7 +52,7 @@
 .landing .letter-phone { display: none; }
 .pocket { left: 109px; top: 311px; }
 /* The paper is slightly see-through, so what is behind it blurs. The mask is the pocket, layered until it is solid. */
-.pocket > i { --m: url(/images/landing/pocket-1440.svg); position: absolute; inset: 0; backdrop-filter: blur(3px); mask-image: var(--m), var(--m), var(--m), var(--m); mask-size: 100% 100%; }
+.pocket > i { --m: url(../images/landing/pocket-1440.svg); position: absolute; inset: 0; backdrop-filter: blur(3px); mask-image: var(--m), var(--m), var(--m), var(--m); mask-size: 100% 100%; }
 .pocket picture { position: relative; }
 .notice-drift.is-left { left: max(calc(50% - 50vw + 28px), 44px); top: 300px; }
 .notice-drift.is-right { right: max(calc(50% - 50vw + 28px), 10px); top: 330px; }
@@ -159,7 +159,7 @@
   .flap { left: 136px; top: -16px; }
   .letter-wide { left: 71px; top: 32px; width: 602px; height: 432px; padding: 6px; border-radius: 22px; }
   .pocket { left: 3px; top: 211px; }
-  .pocket > i { --m: url(/images/landing/pocket-768.svg); }
+  .pocket > i { --m: url(../images/landing/pocket-768.svg); }
   .notice-drift { display: none; }
   .works-with { flex-direction: column; }
   .legs { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -212,7 +212,7 @@
   .letter-phone > .row:first-child { padding-bottom: 10px; }
   .web-count { font-size: 20px; line-height: 26px; color: var(--soft); }
   .pocket { left: -4px; top: 213px; }
-  .pocket > i { --m: url(/images/landing/pocket-390.svg); }
+  .pocket > i { --m: url(../images/landing/pocket-390.svg); }
   .works-with { gap: 22px; }
   .works-with ul { gap: 14px 22px; }
   .legs { gap: 8px; padding: 20px; }

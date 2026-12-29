@@ -9,7 +9,7 @@ The Relay email dashboard, built from the Figma section "Relay — email dashboa
 
 `npm run build` writes the production version to `dist/`.
 
-The dashboard opens at `#/overview`. The landing page is at `#/welcome`, and `#/welcome/pricing` opens it at that section.
+The site opens on the landing page. Either button in the hero goes to the dashboard at `#/overview`, and reloading goes back to the landing page. `#/welcome/pricing` opens the landing page at that section.
 
 ## See the error and empty states
 
@@ -31,6 +31,7 @@ For example, `#/overview?state=offline`. Going offline for real, a mistyped addr
 - `src/screens` has one file per screen, and `src/data` has the sample mail.
 - `src/landing` has the landing page. Its words, prices and questions are in `content.ts`.
 - `src/components/Errors.tsx` and `src/components/Empty.tsx` have the error and empty messages.
+- `src/images` has the logo, icons and photos.
 - `src/styles/tokens.css` has the Figma colours for light and dark.
 - `src/data/rewrites.ts` has the canned writing suggestions. Replace it to connect a real model.
 - `src/motion.ts` and `src/styles/motion.css` have the motion.

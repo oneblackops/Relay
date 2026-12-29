@@ -6,6 +6,10 @@ import { Avatar, Button, Icon, Lane, Mark, Tag, type IconName } from '../compone
 import { Hero, START } from './Hero'
 import { plans, providers, questions, quotes, steps, waits } from './content'
 import './landing.css'
+import covers from '../images/covers.png'
+import dots from '../images/landing/dots-1440.svg'
+import dotsTablet from '../images/landing/dots-768.svg'
+import dotsPhone from '../images/landing/dots-390.svg'
 
 const Head = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
   <div className="web-head"><h2 className="web-h2">{title}</h2><p className="web-lead">{children}</p></div>
@@ -142,9 +146,9 @@ export function Landing() {
         <section className="web-section">
           <Head title={<>1,279 emails in a week.<br />18 need you.</>}>That is the sample inbox inside Relay. The other 1,261 can wait.</Head>
           <picture className="dots">
-            <source media="(max-width: 599px)" srcSet="/images/landing/dots-390.svg" width={350} height={370} />
-            <source media="(max-width: 1199px)" srcSet="/images/landing/dots-768.svg" width={688} height={480} />
-            <img src="/images/landing/dots-1440.svg" width={1203} height={370} alt="" loading="lazy" />
+            <source media="(max-width: 599px)" srcSet={dotsPhone} width={350} height={370} />
+            <source media="(max-width: 1199px)" srcSet={dotsTablet} width={688} height={480} />
+            <img src={dots} width={1203} height={370} alt="" loading="lazy" />
           </picture>
         </section>
 
@@ -174,7 +178,7 @@ export function Landing() {
               <Tile icon="sparkles" className="is-spark" /><Tile icon="check" className="is-check" />
             </Feature>
             <Feature className="f-news is-wide" title="102 newsletters, one page" text="Read the short version, then leave the ones you never open.">
-              <span className="photo is-blue"><img src="/images/covers.png" alt="" loading="lazy" /></span><span className="photo is-pink"><img src="/images/covers.png" alt="" loading="lazy" /></span>
+              <span className="photo is-blue"><img src={covers} alt="" loading="lazy" /></span><span className="photo is-pink"><img src={covers} alt="" loading="lazy" /></span>
               <div className="web-card">
                 <p className="t-strong">This week in 4 minutes</p>
                 {['State machines in design systems', 'Variable fonts for motion', 'Portfolio hiring in 2027'].map((t) => <p key={t} className="row t-small c-soft"><span className="grow">{t}</span><Icon name="right" size={14} /></p>)}

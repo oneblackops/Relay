@@ -17,4 +17,8 @@ import { StoreProvider, useStore } from './store'
 const Landing = lazy(() => import('./landing/Landing').then((m) => ({ default: m.Landing })))
 const Page = () => (useStore().route === 'welcome' ? <Suspense><Landing /></Suspense> : <App />)
 
+// Every visit starts on the landing page, so a reload goes back there. A link to one screen still opens that screen.
+const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+if (visit?.type === 'reload' && !location.hash.startsWith('#/welcome')) history.replaceState(null, '', '#/welcome')
+
 createRoot(document.getElementById('root')!).render(<StrictMode><StoreProvider><Page /></StoreProvider></StrictMode>)
