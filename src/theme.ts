@@ -1,16 +1,16 @@
 import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { fadeTheme } from './motion'
 
-/** Auto follows the device, and is what everyone gets until they pick something in Settings. */
+/** Everyone starts on Light. Auto follows the device, for people who pick it in Settings. */
 export type Theme = 'Light' | 'Dark' | 'Auto'
 
 const KEY = 'relay-mode'
 const device = matchMedia('(prefers-color-scheme: dark)')
 const watch = (fn: () => void) => { device.addEventListener('change', fn); return () => device.removeEventListener('change', fn) }
 
-/** The old key held "Light" for every visitor, chosen or not, so only "Dark" there says anything. */
+/** relay-theme is the key older versions used. */
 const load = (): Theme => {
-  try { return (localStorage.getItem(KEY) as Theme | null) ?? (localStorage.getItem('relay-theme') === 'Dark' ? 'Dark' : 'Auto') } catch { return 'Auto' }
+  try { return ((localStorage.getItem(KEY) ?? localStorage.getItem('relay-theme')) as Theme | null) ?? 'Light' } catch { return 'Light' }
 }
 
 export function useTheme() {
