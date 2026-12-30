@@ -32,7 +32,7 @@ For example, `#/overview?state=offline`. Going offline for real, a mistyped addr
 - `src/landing` has the landing page. Its words, prices and questions are in `content.ts`.
 - `src/components/Errors.tsx` and `src/components/Empty.tsx` have the error and empty messages.
 - `src/images` has the logo, icons and photos.
-- `src/styles/tokens.css` has the Figma colours for light and dark.
+- `src/styles/tokens.css` has the Figma colours for light and dark. `src/theme.ts` follows the device until someone picks a theme in Settings.
 - `src/data/rewrites.ts` has the canned writing suggestions. Replace it to connect a real model.
 - `src/motion.ts` and `src/styles/motion.css` have the motion.
 - `src/store.tsx` holds mail, sending and undo. Replace it to connect a real mailbox.

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useStore, type Theme } from '../store'
+import { useStore } from '../store'
+import type { Theme } from '../theme'
 import { addressProblem } from '../data/people'
 import { FieldError } from '../components/Errors'
 import { useKept } from '../kept'
@@ -90,7 +91,7 @@ export function Settings() {
             <section>
               <h2 className="t-title">Look</h2>
               <div className="setting">
-                <div className="grow"><p className="t-strong">Theme</p><p className="t-small c-soft">Match your computer or pick one.</p></div>
+                <div className="grow"><p className="t-strong">Theme</p><p className="t-small c-soft">Auto follows your device. Pick Light or Dark to keep one.</p></div>
                 <div className="themes" role="group" aria-label="Theme">
                   {themes.map((t) => (
                     <button key={t} type="button" aria-pressed={t === theme} className={`theme-${t.toLowerCase()}`} onClick={() => setTheme(t)}>

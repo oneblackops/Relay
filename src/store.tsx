@@ -5,7 +5,7 @@ import type { PersonId } from './data/people'
 import { drafts as seedDrafts, resume, type Draft } from './data/drafts'
 import { keep, read, useKept } from './kept'
 import { Icon } from './components/ui'
-import { fadeTheme } from './motion'
+import { useTheme, type Theme } from './theme'
 
 export const routes = [
   'welcome',
@@ -15,7 +15,6 @@ export const routes = [
 export type Route = (typeof routes)[number]
 /** Screens inside the app. The landing page stands on its own. */
 export type AppRoute = Exclude<Route, 'welcome'>
-export type Theme = 'Light' | 'Dark' | 'Auto'
 export type RowHeight = 'Compact' | 'Comfortable'
 export type Compose = { to: PersonId[]; subject: string; body: string; draftId?: string; assistant?: boolean }
 
@@ -31,6 +30,8 @@ type Store = {
   route: Route
   go: (r: Route) => void
   theme: Theme
+  /** What the page shows now, after Auto has asked the device. */
+  dark: boolean
   setTheme: (t: Theme) => void
   rowHeight: RowHeight
   setRowHeight: (r: RowHeight) => void
@@ -92,7 +93,7 @@ function useSaved<T extends string>(key: string, initial: T) {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState(readRoute)
-  const [theme, saveTheme] = useSaved<Theme>('relay-theme', 'Light')
+  const { theme, dark, setTheme } = useTheme()
   const [rowHeight, setRowHeight] = useSaved<RowHeight>('relay-rows', 'Comfortable')
   const [note, setNote] = useState<Toast | null>(null)
   const [threads, setThreads] = useState(seedThreads)
@@ -124,19 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { removeEventListener('hashchange', sync); removeEventListener('offline', lost) }
   }, [])
 
-  useEffect(() => {
-    const dark = matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      document.documentElement.dataset.theme = theme === 'Dark' || (theme === 'Auto' && dark.matches) ? 'dark' : 'light'
-    }
-    apply()
-    dark.addEventListener('change', apply)
-    return () => dark.removeEventListener('change', apply)
-  }, [theme])
-
   const go = useCallback((r: Route) => { location.hash = `/${r}` }, [])
-
-  const setTheme = useCallback((t: Theme) => fadeTheme(() => saveTheme(t)), [saveTheme])
 
   const dismiss = useCallback(() => {
     clearTimeout(timer.current)
@@ -221,9 +210,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [go])
 
   const value = useMemo<Store>(() => ({
-    route, go, theme, setTheme, rowHeight, setRowHeight, toast, failed, preview, problem, since, fixed, retrying, retry, unsent, setUnsent, threads, setThreads, threadId, setThreadId, addThreads, openMail,
+    route, go, theme, dark, setTheme, rowHeight, setRowHeight, toast, failed, preview, problem, since, fixed, retrying, retry, unsent, setUnsent, threads, setThreads, threadId, setThreadId, addThreads, openMail,
     queue, setQueue, dueFollowUps, setDueFollowUps, drafts, setDrafts, compose, composeStart,
-  }), [route, go, theme, setTheme, rowHeight, setRowHeight, toast, failed, preview, problem, since, fixed, retrying, retry, unsent, threads, threadId, addThreads, openMail, queue, dueFollowUps, drafts, setDrafts, compose, composeStart])
+  }), [route, go, theme, dark, setTheme, rowHeight, setRowHeight, toast, failed, preview, problem, since, fixed, retrying, retry, unsent, threads, threadId, addThreads, openMail, queue, dueFollowUps, drafts, setDrafts, compose, composeStart])
 
   return (
     <Ctx.Provider value={value}>

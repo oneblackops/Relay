@@ -9,11 +9,12 @@ const [animation] = Object.values(import.meta.glob<string>('../assets/relay-enve
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function Envelope() {
+  const { dark } = useStore()
   const [still, setStill] = useState(!animation || calm)
   if (still) return <Mark width={120} />
   return (
     <Suspense>
-      <EnvelopeRive src={animation} dark={document.documentElement.dataset.theme === 'dark'} onFail={() => setStill(true)} />
+      <EnvelopeRive src={animation} dark={dark} onFail={() => setStill(true)} />
     </Suspense>
   )
 }

@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="251.28" height="139" viewBox="0 0 251.28 139" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Envelope, back flap">
+<g id="Vector" filter="url(#filter0_d_0_4)">
+<path d="M19 126L112.843 32C121.374 22.6667 129.906 22.6667 138.437 32L232.28 126H19Z" fill="url(#paint0_linear_0_4)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#50505C"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_4" x="-4.76837e-07" y="4.76837e-07" width="251.28" height="139" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-6"/>
+<feGaussianBlur stdDeviation="9"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_4"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_4" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_0_4" x1="125.64" y1="25" x2="125.64" y2="126" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3A3A44"/>
+<stop offset="1" stop-color="#26262D"/>
+</linearGradient>
+</defs>
+</svg>

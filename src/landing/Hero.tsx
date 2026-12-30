@@ -4,6 +4,8 @@ import { Avatar, Mark, Tag } from '../components/ui'
 import { phone } from './content'
 import { calm, spring } from './spring'
 import screen from '../images/landing/screen.png'
+import screenDark from '../images/landing/screen-dark.png'
+import { useStore } from '../store'
 
 /** How far the page scrolls while the letter leaves the envelope. */
 const TRAVEL = 480
@@ -39,16 +41,17 @@ function Header() {
 
 const art = import.meta.glob<string>('../images/landing/{flap,pocket}-*.svg', { eager: true, query: '?url', import: 'default' })
 
-const Art = ({ name, className }: { name: 'flap' | 'pocket'; className: string }) => (
+const Art = ({ name, dark, className }: { name: 'flap' | 'pocket'; dark: boolean; className: string }) => (
   <picture className={className}>
-    <source media="(max-width: 599px)" srcSet={art[`../images/landing/${name}-390.svg`]} />
-    <source media="(max-width: 1199px)" srcSet={art[`../images/landing/${name}-768.svg`]} />
-    <img src={art[`../images/landing/${name}-1440.svg`]} alt="" />
+    <source media="(max-width: 599px)" srcSet={art[`../images/landing/${name}-390${dark ? '-dark' : ''}.svg`]} />
+    <source media="(max-width: 1199px)" srcSet={art[`../images/landing/${name}-768${dark ? '-dark' : ''}.svg`]} />
+    <img src={art[`../images/landing/${name}-1440${dark ? '-dark' : ''}.svg`]} alt="" />
   </picture>
 )
 
 export function Hero() {
   const panel = useRef<HTMLElement>(null)
+  const { dark } = useStore()
 
   useEffect(() => {
     const el = panel.current!
@@ -96,15 +99,15 @@ export function Hero() {
           <p className="t-small c-soft">Free for one inbox. No card needed.</p>
         </div>
         <div className="envelope-web" role="img" aria-label="Relay dashboard sliding out of an envelope">
-          <Art name="flap" className="flap" />
-          <div className="letter-wide"><img src={screen} alt="" width={1020} height={725} /></div>
+          <Art name="flap" dark={dark} className="flap" />
+          <div className="letter-wide"><img src={dark ? screenDark : screen} alt="" width={1020} height={725} /></div>
           <div className="letter-phone letter-wide">
             <p className="row"><span className="t-title grow">Your turn</span><span className="web-count">18</span></p>
             {phone.map((p) => (
               <div key={p.from} className="row"><Avatar id={p.from} size={34} /><div className="grow"><p className="t-strong">{person(p.from).name}</p><p className="t-small c-soft">{p.subject}</p></div><Tag tone={p.tone}>{p.wait}</Tag></div>
             ))}
           </div>
-          <div className="pocket"><i /><Art name="pocket" className="" /></div>
+          <div className="pocket"><i /><Art name="pocket" dark={dark} className="" /></div>
           <div className="notice-drift is-left"><div className="notice-web"><Avatar id="sarah" size={36} /><div><p className="t-strong">Nudge sent to Sarah</p><p className="t-small c-soft">Relay will watch for a reply</p></div></div></div>
           <div className="notice-drift is-right"><div className="notice-web"><Avatar id="james" size={36} /><div><p className="t-strong">James is waiting on you</p><p className="t-small c-soft">Contract redlines, 3 days</p></div><span className="btn primary">Reply</span></div></div>
         </div>

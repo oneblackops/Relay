@@ -3,9 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Relay, an email client that shows whose turn it is to reply." />
     <link rel="icon" type="image/svg+xml" href="/src/images/relay-mark.svg" />
     <title>Relay</title>
+    <script>
+      // Sets the theme before the first paint, so a dark device never sees a white flash. src/theme.ts has the same rule.
+      try {
+        var mode = localStorage.getItem('relay-mode') || (localStorage.getItem('relay-theme') === 'Dark' ? 'Dark' : 'Auto')
+      } catch (e) { mode = 'Auto' }
+      document.documentElement.dataset.theme = mode === 'Dark' || (mode === 'Auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -94,7 +94,7 @@ kbd { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; backg
 /* The previews show the theme they pick, so their colours do not follow the page. */
 .theme-light > span:first-child { background: #fff; } .theme-light i:first-child, .theme-auto i:first-child { background: #1b1b1f; }
 .theme-dark > span:first-child { background: #1b1b1f; } .theme-dark i:first-child { background: #fff; }
-.theme-auto > span:first-child { background: #f5f5f8; }
+.theme-auto > span:first-child { background: linear-gradient(105deg, #fff 55%, #1b1b1f 55.5%); }
 .themes button[aria-pressed='true'] { color: var(--ink); }
 .themes button[aria-pressed='true'] > span:first-child { border: 2px solid var(--blue); padding: 7px; }
 .save-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 32px; border-top: 1px solid var(--line); animation: toast-in 0.24s var(--ease-out); }

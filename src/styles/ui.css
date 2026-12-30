@@ -92,7 +92,7 @@ button.tag:hover { color: var(--ink); }
 .mail .time { flex: none; width: 76px; text-align: right; font-size: 13px; line-height: 18px; }
 .mail.is-unread :is(.who, .subject) { font-weight: 600; color: var(--ink); }
 .mail.is-unread .time { color: var(--ink); }
-.mail.is-selected { background: var(--tint-blue); }
+.mail.is-selected { --faint: var(--soft); background: var(--tint-blue); }
 .mail.is-selected :is(.who, .subject) { color: var(--ink); }
 
 .more-menu { position: relative; display: inline-flex; }

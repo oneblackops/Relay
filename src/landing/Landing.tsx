@@ -9,6 +9,9 @@ import './landing.css'
 import dots from '../images/landing/dots-1440.svg'
 import dotsTablet from '../images/landing/dots-768.svg'
 import dotsPhone from '../images/landing/dots-390.svg'
+import dotsDark from '../images/landing/dots-1440-dark.svg'
+import dotsTabletDark from '../images/landing/dots-768-dark.svg'
+import dotsPhoneDark from '../images/landing/dots-390-dark.svg'
 
 const Head = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
   <div className="web-head"><h2 className="web-h2">{title}</h2><p className="web-lead">{children}</p></div>
@@ -89,6 +92,7 @@ function Footer() {
 }
 
 export function Landing() {
+  const { dark } = useStore()
   useEffect(() => {
     document.title = 'Relay, email that knows whose turn it is'
     // Addresses such as #/welcome/pricing open the page at that section.
@@ -109,8 +113,7 @@ export function Landing() {
   }, [])
 
   return (
-    // The design is light only, so the page keeps the light colours when the app is dark.
-    <div className="landing" data-theme="light">
+    <div className="landing">
       <button type="button" className="skip web-btn is-primary" onClick={() => document.getElementById('main')?.focus()}>Skip to main content</button>
       <main>
         <Hero />
@@ -135,9 +138,9 @@ export function Landing() {
         <section className="web-section">
           <Head title={<>1,279 emails in a week.<br />18 need you.</>}>That is the sample inbox inside Relay. The other 1,261 can wait.</Head>
           <picture className="dots">
-            <source media="(max-width: 599px)" srcSet={dotsPhone} width={350} height={370} />
-            <source media="(max-width: 1199px)" srcSet={dotsTablet} width={688} height={480} />
-            <img src={dots} width={1203} height={370} alt="" loading="lazy" />
+            <source media="(max-width: 599px)" srcSet={dark ? dotsPhoneDark : dotsPhone} width={350} height={370} />
+            <source media="(max-width: 1199px)" srcSet={dark ? dotsTabletDark : dotsTablet} width={688} height={480} />
+            <img src={dark ? dotsDark : dots} width={1203} height={370} alt="" loading="lazy" />
           </picture>
         </section>
 
