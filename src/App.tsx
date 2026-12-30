@@ -4,7 +4,7 @@ import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { ProblemPage } from './components/Errors'
 import { useKeys } from './keys'
-import { useListMotion } from './motion'
+import { useListMotion, usePageIntro } from './motion'
 import { Overview } from './screens/Overview'
 import { SmartInbox } from './screens/SmartInbox'
 import { Important } from './screens/Important'
@@ -57,6 +57,9 @@ export function App() {
 
   const sheet = useRef<HTMLElement>(null)
   useListMotion(sheet)
+  // Undo can reopen the composer with other text, so it starts again when that changes.
+  const page = blocked ?? (route === 'new-email' ? `new-${composeStart?.draftId}-${composeStart?.body.length}-${preview}` : `${route}-${preview}`)
+  usePageIntro(sheet, page)
   // Charts draw the first time a screen opens. After that they are just there.
   const [seen, setSeen] = useState<ReadonlySet<AppRoute>>(new Set())
   useEffect(() => {
@@ -74,10 +77,7 @@ export function App() {
       <button type="button" className={`scrim ${open ? 'is-open' : ''}`} aria-label="Close menu" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
       <main ref={sheet} className="sheet" data-first={seen.has(route) ? undefined : ''}>
         <TopBar title={title} onMenu={() => setOpen(true)} />
-        {/* Undo can reopen the composer with other text, so it starts again when that changes. */}
-        {blocked
-          ? <ProblemPage key={blocked} kind={blocked} />
-          : <View key={route === 'new-email' ? `new-${composeStart?.draftId}-${composeStart?.body.length}-${preview}` : `${route}-${preview}`} />}
+        {blocked ? <ProblemPage key={page} kind={blocked} /> : <View key={page} />}
       </main>
     </div>
   )

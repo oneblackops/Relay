@@ -7,6 +7,8 @@
 
 /* Charts draw once, the first time a screen opens. */
 .sheet:not([data-first]) :is(.lane, .tl-plot b, .chart .plot, .gauge .is-on) { animation: none; }
+/* They finish with the page intro, inside a second. */
+.sheet[data-first] :is(.lane, .tl-plot b) { animation-duration: 0.7s; animation-delay: calc(var(--i, 0) * 40ms); }
 .chart .plot { animation: lane-run 0.9s var(--ease-out) both; }
 .gauge .is-on { animation: tick-on 0.2s ease both; animation-delay: calc(var(--i) * 20ms); }
 @keyframes tick-on { from { stroke: var(--line); } }

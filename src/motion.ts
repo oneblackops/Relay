@@ -92,6 +92,39 @@ export function useListMotion(root: RefObject<HTMLElement | null>) {
   }, [root])
 }
 
+/** Layout boxes whose children arrive one by one. Anything else on a page arrives whole. */
+const GROUPS = '.columns, .ov-grid, .in-top, .in-low, .drafts, .board, .content.flush > *'
+const INTRO = { length: 620, step: 45, last: 270, rise: 16 }
+const EASE_PAGE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+
+/**
+ * Opening a screen: its title and blocks rise into place from top to bottom, all within 0.9s.
+ * The page can be used the whole time. With reduced motion only the fade in motion.css runs.
+ */
+export function usePageIntro(root: RefObject<HTMLElement | null>, page: string) {
+  useLayoutEffect(() => {
+    const content = root.current?.querySelector('.content')
+    if (!content || reduced.matches || !byPointer()) return
+    const running: Animation[] = []
+    const enter = (el: Element, order: number, rise = INTRO.rise) => {
+      const delay = Math.min(order * INTRO.step, INTRO.last)
+      running.push(
+        el.animate({ transform: [`translateY(${rise}px)`, 'none'] }, { duration: INTRO.length, delay, easing: EASE_PAGE, fill: 'backwards' }),
+        el.animate({ opacity: [0, 1] }, { duration: INTRO.length * 0.7, delay, easing: 'ease-out', fill: 'backwards' }),
+      )
+    }
+
+    const title = root.current!.querySelector('.topbar h1')
+    if (title) enter(title, 0, 8)
+    ;[...content.children].forEach((block, i) => {
+      if (block.matches('.all-done')) return // It has its own entrance.
+      if (block.matches(GROUPS)) [...block.children].forEach((part, j) => enter(part, i + j, block.matches('nav') ? 0 : INTRO.rise)) // A menu strip scrolls sideways, so it only fades.
+      else enter(block, i)
+    })
+    return () => running.forEach((a) => a.cancel())
+  }, [root, page])
+}
+
 /** A short fade when a panel changes what it is about. The panel stays mounted, so focus is kept. */
 export function useSwapFade(ref: RefObject<HTMLElement | null>, key: string | undefined) {
   const last = useRef(key)
